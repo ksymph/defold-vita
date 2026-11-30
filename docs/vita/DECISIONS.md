@@ -184,3 +184,20 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
   OGG playback uses stb_vorbis in v1.
 - **Consequences:** One fewer external package and no ARMv7 build of tremor.
   Revisit tremor only if decode performance on hardware is insufficient.
+
+## ADR-0016: Build vitaGL from a pinned source with caches enabled
+
+- **Date:** 2026-11-30
+- **Status:** accepted
+- **Context:** The VitaSDK vitaGL package exports `vglSetShaderCachePath` but is
+  built without `HAVE_SHADER_CACHE`, so the call is a no-op. Runs 6 and 7 showed
+  identical 5.9 s first-frame and 12.3 s scene-load stalls on cold and warm
+  launches; every shader was recompiled on every launch.
+- **Decision:** Build vitaGL from commit
+  `ee075319f1a3220db2fd12f67ff69591e7db2ccc` with `HAVE_SHADER_CACHE=1` and
+  `HAVE_VERTEX_LAYOUT_CACHE=1` through `scripts/vita/build_vitagl.sh`.
+  `sdk_vita.cmake` warns when the installed archive lacks cache symbols.
+- **Consequences:** Shaders are cached under `ux0:data/Defold/shader_cache` and
+  warm launches can skip runtime compilation. The local VitaSDK differs from
+  `vdpm install vita/vitaGL`; the pinned commit and flags are reproducible.
+  Disable the vertex-layout cache if it causes rendering glitches.

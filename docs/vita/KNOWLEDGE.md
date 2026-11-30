@@ -260,6 +260,11 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
 ### vitaGL behavior
 
 - Pin a known-good vitaGL commit. Do not track master.
+- The VitaSDK `vdpm` package is built without `HAVE_SHADER_CACHE`, so
+  `vglSetShaderCachePath` only logs a warning and every launch recompiles all
+  shaders. Run `scripts/vita/build_vitagl.sh` to install a pinned build with
+  `HAVE_SHADER_CACHE=1` and `HAVE_VERTEX_LAYOUT_CACHE=1`; `sdk_vita.cmake`
+  warns when the installed archive lacks the cache symbol.
 - Useful build options: `HAVE_SHADER_CACHE=1`, `HAVE_VERTEX_LAYOUT_CACHE=1`;
   consider `NO_DEBUG=1` after stability. Avoid aggressive speedhacks until the
   2D path is stable.
@@ -273,8 +278,8 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
   console; do not bundle it. Document it as a user prerequisite.
 - Shader compilation can be slow and sensitive to heap pressure. The window
   backend sets `vglSetShaderCachePath("ux0:data/Defold/shader_cache")` before
-  `vglInitExtended`. Prewarming the built-in 2D shaders during a loading screen
-  is still a Phase 4 task.
+  `vglInitExtended` and logs the number of cache files at window open. Prewarm
+  policy is still a Phase 4 task.
 
 ### Frame stats
 
@@ -290,11 +295,15 @@ open; reporting begins after the first presented frame.
 - Run 6 (debug, 960x544, smoke scene): 59.9-60.1 fps, avg 16.68 ms,
   p99 16.84 ms, max 24-28 ms, no dropped frames, 3 draw calls per frame.
 - Cold start is shader-bound: first presented frame after 5.9 s, then a 12.5 s
-  stall while the scene materials compile. Warm-cache boots are the next
-  measurement; prewarming belongs in Phase 4.
+  stall while the scene materials compile. Runs 6 and 7 were identical on cold
+  and warm launches because the packaged vitaGL lacks `HAVE_SHADER_CACHE`, so
+  `vglSetShaderCachePath` did nothing. Build it with
+  `scripts/vita/build_vitagl.sh`; `boot.log` prints `shader cache files N` at
+  window open.
 - Free user memory is about 94 MiB after startup. `mallinfo` heap use drifts
-  about 21 KiB per 5 s report while free system memory stays flat; verify
-  whether this is report/console overhead or a real leak before chasing it.
+  upward while free system memory stays flat; a 1 s report interval (run 7) did
+  not increase the rate, so it is not report/log overhead. Track a longer idle
+  run before calling it a leak.
 
 ### Shaders
 
@@ -445,6 +454,7 @@ pre-bundle validation command is the intended v1 design.
 | `app0:` treated as writable | Save/cache failures | Use `ux0:data/<titleid>` |
 | `argv[0]` assumptions | Resource paths wrong | Override `GetResourcesPath`/`GetApplicationPath` |
 | No stdout | No logs during bring-up | `sceClibPrintf` and file logging |
+| VitaSDK vitaGL without shader cache | `vglSetShaderCachePath` is a no-op; every launch recompiles shaders (5.9 s + 12.3 s stall) | Run `scripts/vita/build_vitagl.sh`; `sdk_vita.cmake` warns when the symbol is missing |
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |
 | Uncompressed textures | VRAM exhaustion | PVRTC/ETC1 profile and square atlases |
 | Missing `libshacccg.suprx` | Shader compile fails | Document prerequisite; test on hardware |
@@ -453,10 +463,10 @@ pre-bundle validation command is the intended v1 design.
 
 ## Open questions
 
-- The packaged vitaGL is pinned by commit, but its build flags (shader cache,
-  vertex-layout cache) are not recorded; build from source if those matter.
+- Whether the shader cache is complete after a scene's first full render, and
+  how to invalidate it across engine/game updates (vitaGL keys by source hash).
 - Best `vglInit*` memory thresholds for Defold's engine + game data.
-- Shader prewarm policy and cache invalidation/versioning.
+- Shader prewarm policy; the on-disk cache now covers warm launches.
 - Title ID, app name, and LiveArea asset defaults.
 - Local engine artifact discovery path in Bob/editor.
 - Whether sockets/LiveUpdate and FFI are worth adding after v1.

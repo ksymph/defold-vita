@@ -9,11 +9,11 @@ short.
 ## Active work breakdown
 
 - Phases 1–3: code-complete; the 2D smoke scene runs at 60 fps on hardware
-  (run 6, debug), with a 5.9 s cold first frame followed by a 12.5 s shader
-  stall during scene load.
-- v0.1 close-out: measure the warm-cache boot, test run 7 compressed textures
-  and the 1 s stats interval, build a release measurement package, validate
-  editor bundling, check motion/audio, and run a few real 2D projects.
+  (run 6/7, debug). Startup is shader-bound; run 8 links a cache-enabled vitaGL
+  and needs a cold/warm comparison.
+- v0.1 close-out: warm-cache test (run 8), compressed-texture format check,
+  release measurement, heap-drift follow-up, editor bundling, motion/audio, and
+  a few real 2D projects.
 - Phase 4: performance/hardening only after those measurements exist.
 
 ## Environment notes (local only)

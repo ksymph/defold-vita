@@ -31,23 +31,25 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   renders, the engine opens a 48 kHz sound device, the smoke script runs, and
   gamepad and front-touch events reach it. Run 6 adds gated frame stats and
   measures the smoke scene at 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no
-  drops, 3 draw calls) with about 94 MiB free. The install, LiveArea, root
+  drops, 3 draw calls) with about 94 MiB free. Run 7 builds with `--tc`; the
+  steady-state numbers are unchanged. Run 8 links a cache-enabled vitaGL built
+  by `scripts/vita/build_vitagl.sh`. The install, LiveArea, root
   shader/resource packaging, shader compilation, gamepad map, and font glyph
   upload problems are fixed. Font glyph uploads use GL_LUMINANCE because
   vitaGL's GL_RED path dereferences a null conversion callback, and unpack
   alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** confirm the rest of the smoke checklist (sprite,
-  tilemap, particles, audible sound), measure release pacing and warm-cache
-  boots, exercise compressed textures, validate editor bundling and
-  `--validate-only`, check motion input and audio latency, and run the LuaJIT
-  benchmark.
+- **Remaining for v0.1:** verify warm-cache boots with run 8, confirm the
+  compressed-texture path actually selects a compressed format, measure release
+  pacing and the idle heap drift, validate editor bundling and `--validate-only`,
+  check motion input and audio latency, and run the LuaJIT benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Relaunch run 6 and compare `First presented frame` with the 5.9 s cold
-     start and the following 12.5 s scene-load stall.
-  2. Test `vita-build-appimage/run7/vita-7-bundle.vpk` (compressed textures,
-     1 s stats interval) for rendering and the heap drift.
+  1. Install `vita-build-appimage/run8/vita-8-bundle.vpk`, launch twice, and
+     compare `First presented frame` and the scene-load stall. Check that
+     `boot.log` reports `shader cache files 0` and then a nonzero count.
+  2. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
+     one-time format log if the profile falls back to RGBA.
   3. Build and measure a release bundle.
   4. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
      set.
@@ -75,6 +77,8 @@ Update this section whenever the current phase or next actions change.
 - [x] Add `sdk_vita.cmake` and `platform_vita.cmake`.
 - [x] Add Vita dispatch branches to `platform.cmake` and `sdk.cmake`.
 - [x] Pin VitaSDK, vitaGL, and the required tool/package versions.
+- [x] Build and install a pinned, cache-enabled vitaGL
+  (`scripts/vita/build_vitagl.sh`); `sdk_vita.cmake` warns on a cacheless build.
 - [x] Build and package the Phase 0 triangle VPK (`scripts/vita/spike/`).
 - [x] Verify cross-builds of LuaJIT, Box2D, mbedtls, zlib, and enabled font/audio deps.
 - [ ] Add Vita output naming, stripping, and artifact installation (deferred).
@@ -94,11 +98,13 @@ Update this section whenever the current phase or next actions change.
 - [x] Build `graphics_opengles` for Vita without compute support.
 - [x] Add Vita to Bob's GLES shader adapter and prefer `LANGUAGE_GLES_SM100`.
 - [x] Add a PVRTC/ETC1 texture profile (OS_ID_VITA is defined).
-- [ ] Validate compressed textures on hardware with `--tc`; the default Bob
-  build keeps textures uncompressed, so run 5 did not exercise PVRTC4/ETC1.
+- [x] Exercise `--tc` compressed builds on hardware (run 7).
+- [ ] Verify the runtime selects PVRTC/ETC1 instead of the RGBA fallback.
 - [x] Validate built-in 2D shaders through vitaGL's GLSL translator (smoke run 5,
   hardware).
 - [x] Add shader cache wiring (`vglSetShaderCachePath`); prewarm policy remains manual.
+- [x] Build vitaGL with `HAVE_SHADER_CACHE` and `HAVE_VERTEX_LAYOUT_CACHE`
+  (`scripts/vita/build_vitagl.sh`), and log the cache file count at window open.
 - [ ] Verify warm-cache boots and cache invalidation across engine/game updates.
 - [x] Add frame-time, memory, and draw-call logging for hardware runs
   (`vita.frame_stats`).

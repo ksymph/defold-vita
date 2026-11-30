@@ -28,6 +28,7 @@
 #include <psp2/motion.h>
 #include <psp2/power.h>
 #include <psp2/io/fcntl.h>
+#include <psp2/io/dirent.h>
 #include <psp2/kernel/clib.h>
 #include <psp2/io/stat.h>
 #include <vitaGL.h>
@@ -118,6 +119,35 @@ namespace dmPlatform
         }
         mkdir(buffer, 0777);
         return true;
+    }
+
+    static void CountCacheFiles(const char* path, int* count, int depth)
+    {
+        if (depth <= 0)
+            return;
+
+        SceUID dir = sceIoDopen(path);
+        if (dir < 0)
+            return;
+
+        SceIoDirent entry;
+        while (sceIoDread(dir, &entry) > 0)
+        {
+            if (strcmp(entry.d_name, ".") == 0 || strcmp(entry.d_name, "..") == 0)
+                continue;
+
+            if (SCE_S_ISDIR(entry.d_stat.st_mode))
+            {
+                char child[512];
+                dmSnPrintf(child, sizeof(child), "%s/%s", path, entry.d_name);
+                CountCacheFiles(child, count, depth - 1);
+            }
+            else
+            {
+                (*count)++;
+            }
+        }
+        sceIoClose(dir);
     }
 
     static void ResetTouches(dmWindow* window)
@@ -287,6 +317,9 @@ namespace dmPlatform
         GLboolean init_result = vglInitExtended(0x800000, window->m_WindowWidth,
             window->m_WindowHeight, 0x6000000, SCE_GXM_MULTISAMPLE_NONE);
         VitaBootLog("vglInitExtended returned %d", (int)init_result);
+        int cache_files = 0;
+        CountCacheFiles("ux0:data/Defold/shader_cache", &cache_files, 4);
+        VitaBootLog("shader cache files %d", cache_files);
         window->m_InitializedVitaGL = 1;
         window->m_WindowOpened = 1;
         window->m_PadValid = false;

@@ -87,6 +87,21 @@ if(NOT EXISTS "${DEFOLD_VITA_VITAGL_INCLUDE}" OR NOT EXISTS "${DEFOLD_VITA_VITAG
         "'vdpm install vita/vitaGL' before building the graphics backend.")
 else()
     defold_log("sdk_vita: vitaGL: ${DEFOLD_VITA_VITAGL_LIBRARY}")
+    # The packaged VitaSDK build of vitaGL omits HAVE_SHADER_CACHE, which makes
+    # vglSetShaderCachePath() a no-op and recompiles every shader on launch.
+    if(CMAKE_NM)
+        execute_process(
+            COMMAND "${CMAKE_NM}" -g "${DEFOLD_VITA_VITAGL_LIBRARY}"
+            OUTPUT_VARIABLE _DEFOLD_VITA_VITAGL_SYMBOLS
+            ERROR_QUIET)
+        if(NOT _DEFOLD_VITA_VITAGL_SYMBOLS MATCHES "vgl_shader_cache_path")
+            message(WARNING
+                "sdk_vita: vitaGL was built without HAVE_SHADER_CACHE=1; "
+                "runtime shaders will not be cached. Run "
+                "scripts/vita/build_vitagl.sh to install a cache-enabled build.")
+        endif()
+        unset(_DEFOLD_VITA_VITAGL_SYMBOLS)
+    endif()
 endif()
 
 if(EXISTS "${VITASDK}/version_info.txt")
