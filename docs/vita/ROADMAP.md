@@ -33,28 +33,32 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   measures the smoke scene at 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no
   drops, 3 draw calls) with about 94 MiB free. Run 7 builds with `--tc`; the
   steady-state numbers are unchanged. Run 8 links a cache-enabled vitaGL built
-  by `scripts/vita/build_vitagl.sh`. The install, LiveArea, root
+  by `scripts/vita/build_vitagl.sh`, but its added vertex-layout cache rendered
+  a black scene with only the GUI text. Run 9 matches the packaged vitaGL's
+  `NO_DEBUG=1` and enables only the shader cache. The install, LiveArea, root
   shader/resource packaging, shader compilation, gamepad map, and font glyph
   upload problems are fixed. Font glyph uploads use GL_LUMINANCE because
   vitaGL's GL_RED path dereferences a null conversion callback, and unpack
   alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** verify warm-cache boots with run 8, confirm the
-  compressed-texture path actually selects a compressed format, measure release
-  pacing and the idle heap drift, validate editor bundling and `--validate-only`,
-  check motion input and audio latency, and run the LuaJIT benchmark.
+- **Remaining for v0.1:** confirm run 9 renders the full scene and plays sound,
+  verify warm-cache boots, confirm the compressed-texture path actually selects
+  a compressed format, measure release pacing and the idle heap drift, validate
+  editor bundling and `--validate-only`, check motion input and audio latency,
+  and run the LuaJIT benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run8/vita-8-bundle.vpk`, launch twice, and
-     compare `First presented frame` and the scene-load stall. Check that
-     `boot.log` reports `shader cache files 0` and then a nonzero count.
-  2. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
+  1. Install `vita-build-appimage/run9/vita-9-bundle.vpk` and verify the full
+     scene and audio. Check `boot.log` for `shader cache files 0`, then relaunch
+     and compare `First presented frame` and the scene-load stall.
+  2. If run 9 is still black, reinstall run 6 as the control; keep the packaged
+     vitaGL build so only one variable changes per run.
+  3. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
      one-time format log if the profile falls back to RGBA.
-  3. Build and measure a release bundle.
-  4. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
+  4. Build and measure a release bundle.
+  5. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
      set.
-  5. Sweep two or three small real 2D projects; record gaps as blockers.
-  6. Start Phase 4 once the v0.1 acceptance items above are measured.
+  6. Sweep two or three small real 2D projects; record gaps as blockers.
 
 Update this section whenever the current phase or next actions change.
 

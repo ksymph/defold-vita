@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build and install vitaGL with runtime shader caching enabled.
 #
-# The VitaSDK package is built without HAVE_SHADER_CACHE, so
+# The VitaSDK package is built with NO_DEBUG=1 and without HAVE_SHADER_CACHE, so
 # vglSetShaderCachePath() is a no-op and every launch recompiles all shaders.
-# This script pins a known-good commit and installs a cache-enabled build into
-# the active VitaSDK. Override the source directory with VITAGL_SRC.
+# Match the package's NO_DEBUG setting and add the shader cache. Override the
+# make flags with VITAGL_MAKE_FLAGS if a different combination is needed.
 #
 # Usage:
 #   export VITASDK=<vitasdk>
@@ -15,6 +15,7 @@ set -euo pipefail
 VITAGL_REPO="${VITAGL_REPO:-https://github.com/Rinnegatamante/vitaGL.git}"
 VITAGL_COMMIT="${VITAGL_COMMIT:-ee075319f1a3220db2fd12f67ff69591e7db2ccc}"
 VITAGL_SRC="${VITAGL_SRC:-$HOME/vita-build/vitaGL}"
+VITAGL_MAKE_FLAGS="${VITAGL_MAKE_FLAGS:-NO_DEBUG=1 HAVE_SHADER_CACHE=1}"
 
 : "${VITASDK:?Set VITASDK to the VitaSDK installation}"
 command -v arm-vita-eabi-gcc >/dev/null 2>&1 || {
@@ -31,9 +32,7 @@ fi
 git -C "$VITAGL_SRC" checkout --quiet "$VITAGL_COMMIT"
 
 make -C "$VITAGL_SRC" clean >/dev/null
-make -C "$VITAGL_SRC" -j"$(nproc)" install \
-    HAVE_SHADER_CACHE=1 \
-    HAVE_VERTEX_LAYOUT_CACHE=1
+make -C "$VITAGL_SRC" -j"$(nproc)" install $VITAGL_MAKE_FLAGS
 
 LIB="$VITASDK/arm-vita-eabi/lib/libvitaGL.a"
 CACHE_SYMBOLS="$(arm-vita-eabi-nm "$LIB" | grep -c "vgl_shader_cache_path" || true)"

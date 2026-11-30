@@ -44,6 +44,10 @@
 #define VITA_WIDTH  960
 #define VITA_HEIGHT 544
 
+// Bump this when the vitaGL shader-cache format or build flags change so a
+// previously written cache cannot be loaded by an incompatible library.
+#define VITA_SHADER_CACHE_PATH "ux0:data/Defold/shader_cache_v1"
+
 #define VITA_GAMEPAD_GUID "56544100000000000000000000000000"
 #define VITA_GAMEPAD_NAME "PS Vita Controller"
 
@@ -304,9 +308,9 @@ namespace dmPlatform
         window->m_SwapInterval = 1;
 
         VitaBootLog("OpenWindow start %ux%u", window->m_WindowWidth, window->m_WindowHeight);
-        EnsureDirectory("ux0:data/Defold/shader_cache");
+        EnsureDirectory(VITA_SHADER_CACHE_PATH);
         VitaBootLog("shader cache directory ready");
-        vglSetShaderCachePath("ux0:data/Defold/shader_cache");
+        vglSetShaderCachePath(VITA_SHADER_CACHE_PATH);
         VitaBootLog("shader cache path set");
         vglSetSemanticBindingMode(VGL_MODE_POSTPONED);
         VitaBootLog("calling vglInitExtended");
@@ -318,7 +322,7 @@ namespace dmPlatform
             window->m_WindowHeight, 0x6000000, SCE_GXM_MULTISAMPLE_NONE);
         VitaBootLog("vglInitExtended returned %d", (int)init_result);
         int cache_files = 0;
-        CountCacheFiles("ux0:data/Defold/shader_cache", &cache_files, 4);
+        CountCacheFiles(VITA_SHADER_CACHE_PATH, &cache_files, 4);
         VitaBootLog("shader cache files %d", cache_files);
         window->m_InitializedVitaGL = 1;
         window->m_WindowOpened = 1;

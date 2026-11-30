@@ -260,24 +260,27 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
 ### vitaGL behavior
 
 - Pin a known-good vitaGL commit. Do not track master.
-- The VitaSDK `vdpm` package is built without `HAVE_SHADER_CACHE`, so
-  `vglSetShaderCachePath` only logs a warning and every launch recompiles all
-  shaders. Run `scripts/vita/build_vitagl.sh` to install a pinned build with
-  `HAVE_SHADER_CACHE=1` and `HAVE_VERTEX_LAYOUT_CACHE=1`; `sdk_vita.cmake`
+- The VitaSDK `vdpm` package is built with `NO_DEBUG=1` and without
+  `HAVE_SHADER_CACHE`, so `vglSetShaderCachePath` only logs a warning and every
+  launch recompiles all shaders. Run `scripts/vita/build_vitagl.sh` to install a
+  pinned build with `NO_DEBUG=1` and `HAVE_SHADER_CACHE=1`; `sdk_vita.cmake`
   warns when the installed archive lacks the cache symbol.
-- Useful build options: `HAVE_SHADER_CACHE=1`, `HAVE_VERTEX_LAYOUT_CACHE=1`;
-  consider `NO_DEBUG=1` after stability. Avoid aggressive speedhacks until the
-  2D path is stable.
+- Do not enable `HAVE_VERTEX_LAYOUT_CACHE=1` with Defold yet: a build that added
+  it and omitted `NO_DEBUG=1` produced a black screen with only the GUI text
+  visible (run 8). Keep the package's `NO_DEBUG=1` setting and change one flag
+  at a time.
+- Useful build options: `HAVE_SHADER_CACHE=1`; consider `NO_DEBUG=1` and avoid
+  aggressive speedhacks until the 2D path is stable.
 - Initialize with `vglInitExtended` or `vglInitWithCustomThreshold`; set a RAM
   threshold that leaves room for Defold and game data.
 - Call `vglSetSemanticBindingMode(VGL_MODE_POSTPONED)`.
-- Set `vglSetShaderCachePath("ux0:data/Defold/shader_cache")` before init.
+- Set `vglSetShaderCachePath("ux0:data/Defold/shader_cache_v1")` before init.
 - Vsync: use `vglWaitVblankStart(GL_TRUE)`. Swap with
   `vglSwapBuffers(GL_FALSE)`; the boolean is common-dialog state, not vsync.
 - Runtime shader compilation uses Sony's `libshacccg.suprx`. It must exist on the
   console; do not bundle it. Document it as a user prerequisite.
 - Shader compilation can be slow and sensitive to heap pressure. The window
-  backend sets `vglSetShaderCachePath("ux0:data/Defold/shader_cache")` before
+  backend sets `vglSetShaderCachePath("ux0:data/Defold/shader_cache_v1")` before
   `vglInitExtended` and logs the number of cache files at window open. Prewarm
   policy is still a Phase 4 task.
 
@@ -300,6 +303,9 @@ open; reporting begins after the first presented frame.
   `vglSetShaderCachePath` did nothing. Build it with
   `scripts/vita/build_vitagl.sh`; `boot.log` prints `shader cache files N` at
   window open.
+- Run 8 enabled both the shader cache and `HAVE_VERTEX_LAYOUT_CACHE` without
+  `NO_DEBUG=1`, and rendered only the GUI text on a black screen. Run 9 matches
+  the package's `NO_DEBUG=1` and enables only the shader cache.
 - Free user memory is about 94 MiB after startup. `mallinfo` heap use drifts
   upward while free system memory stays flat; a 1 s report interval (run 7) did
   not increase the rate, so it is not report/log overhead. Track a longer idle
