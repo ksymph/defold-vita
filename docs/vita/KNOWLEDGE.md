@@ -220,6 +220,8 @@ collection from `app0:`. This is emulator validation only; it does not exercise
 ### Audio
 
 - `sceAudioOut` provides stereo output; feed it from Defold's mixer.
+- The `MAIN` output port only accepts 48000 Hz. Open it at 48 kHz and let the
+  mixer resample; 44.1 kHz returns `SCE_AUDIO_OUT_ERROR_INVALID_SAMPLE_FREQ`.
 - Keep WAV and OGG decoders; Opus is optional.
 - Avoid OpenAL in v1; it adds a dependency without a clear Vita benefit.
 
@@ -410,6 +412,7 @@ pre-bundle validation command is the intended v1 design.
 | 32-bit LiveArea PNGs | VPK install fails with `0x8010113D` | Write 8-bit indexed, non-interlaced PNGs at the required sizes (`icon0` 128x128, `bg0` 840x500, `startup` 280x158) |
 | Manual VPK omits root resources | Materials/particles fail to load; game object instantiation fails | Include top-level `shader_*.spc`, `_generated_*.spritec`, and all compiled root files, or use `VitaBundler` |
 | `exclude_gles_sm100` default | `.spc` has no shader entries; `Unable to get a valid shader from a ShaderDesc` | Bob forces `LANGUAGE_GLES_SM100` for `OS_ID_VITA` regardless of the project setting |
+| `MAIN` audio port at 44.1 kHz | `sceAudioOutOpenPort` returns `0x80260008` | The MAIN port requires 48000 Hz; report 48 kHz from the device and let the mixer resample |
 | No early hardware logs | Splash hang with no diagnostics | Window backend appends to `ux0:data/Defold/boot.log` before/after vitaGL init |
 | GL calls from worker threads | Random crashes/glitches | Disable Defold's auxiliary GL context; keep GL on the init thread |
 | GLES2 has no UBOs | 3D lighting/PBR fail or draw nothing | Block 3D in v1; do not emulate UBOs |

@@ -13,13 +13,16 @@
 // specific language governing permissions and limitations under the License.
 
 // PlayStation Vita audio output through sceAudioOut. v1 uses one blocking
-// stereo port at 44.1 kHz with 16-bit interleaved frames.
+// stereo port at 48 kHz with 16-bit interleaved frames. The MAIN port only
+// accepts 48 kHz; the sound system resamples project audio to the device rate.
 
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
 
 #include <psp2/audioout.h>
+
+#include <dlib/log.h>
 
 #include "sound.h"
 
@@ -52,12 +55,15 @@ namespace dmDeviceVita
         VitaDevice* vita = new VitaDevice;
         memset(vita, 0, sizeof(*vita));
         vita->m_Grain = RoundGrain(params ? params->m_FrameCount : 0);
-        vita->m_MixRate = 44100;
+        vita->m_MixRate = 48000;
 
         int port = sceAudioOutOpenPort(SCE_AUDIO_OUT_PORT_TYPE_MAIN, vita->m_Grain,
                                        vita->m_MixRate, SCE_AUDIO_OUT_MODE_STEREO);
         if (port < 0)
         {
+            dmLogError("sceAudioOutOpenPort failed: 0x%08X (grain %u, rate %u)",
+                       (unsigned int)port, (unsigned int)vita->m_Grain,
+                       (unsigned int)vita->m_MixRate);
             delete vita;
             return dmSound::RESULT_UNKNOWN_ERROR;
         }
@@ -110,7 +116,7 @@ namespace dmDeviceVita
     {
         VitaDevice* vita = (VitaDevice*)device;
         memset(info, 0, sizeof(*info));
-        info->m_MixRate = vita ? vita->m_MixRate : 44100;
+        info->m_MixRate = vita ? vita->m_MixRate : 48000;
         info->m_FrameCount = vita ? vita->m_Grain : 0;
         info->m_DSPImplementation = dmSound::DSPIMPL_TYPE_CPU;
         info->m_UseNonInterleaved = 0;

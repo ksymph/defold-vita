@@ -26,19 +26,24 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 - **Phase:** 3 — Tooling (code-complete / awaiting manual validation)
 - **Last updated:** 2026-11-30
-- **Done:** Phases 1–3 code-complete. `dmengine_headless` boots and loads a 2D
-  project from `app0:` in Vita3K. The 2D engine and the smoke project build, and
-  Bob produces an installable VPK with LiveArea assets and `ATTRIBUTE2=12`.
-- **Blockers:** vitaGL rendering/audio/input have not run on hardware. Vita3K
-  without firmware stops at `vglInitExtended` because `libshacccg.suprx` is
-  missing. Hardware or a firmware-equipped Vita3K is required to validate the
-  smoke scene and shader compilation.
+- **Done:** Phases 1–3 code-complete. The headless engine boots from `app0:`
+  and the 2D engine reaches `first SwapBuffers` on hardware. The smoke VPK and
+  the bundled VPK install and launch; the LiveArea install error and the root
+  shader/resource packaging are fixed. Vita shaders now contain GLES 2.0
+  variants, and the audio device opens the MAIN port at its required 48 kHz.
+- **Blockers:** Hardware rendering/audio/input validation is still pending.
+  Vita3K lacks `libshacccg.suprx`, so it stops at shader compilation; its audio
+  backend also rejects the port. Hardware or a firmware-equipped Vita3K is
+  required to validate the smoke scene.
 - **Next actions (manual):**
-  1. Build `scripts/vita/smoke/` into a VPK and install it on hardware; verify
-     sprites, GUI, tilemap, particles, font, sound, gamepad, and touch.
-  2. Run `--validate-only` and bundling from the editor with
+  1. Install `vita-build-appimage/run3/vita-3-bundle.vpk` (or `vita-3-smoke.vpk`)
+     on hardware and verify sprites, GUI, tilemap, particles, font, sound,
+     gamepad, and touch.
+  2. If it fails, collect `ux0:data/Defold/boot.log` and
+     `ux0:data/Defold/log.txt` for the next run.
+  3. Run `--validate-only` and bundling from the editor with
      `DEFOLD_VITA_ENGINE` set.
-  3. Measure frame pacing, memory, and shader cache behavior; then start Phase 4.
+  4. Measure frame pacing, memory, and shader cache behavior; then start Phase 4.
 
 Update this section whenever the current phase or next actions change.
 
