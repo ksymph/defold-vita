@@ -8,10 +8,12 @@ short.
 
 ## Active work breakdown
 
-- Phases 1–3: code-complete.
-- Manual validation: 2D smoke VPK on hardware (sprites, GUI, tilemap, particles,
-  font, sound, gamepad, touch), shader compilation, frame pacing.
-- Phase 4: performance/hardening only after the manual gate.
+- Phases 1–3: code-complete; the 2D smoke scene renders text and accepts input
+  on hardware (run 5).
+- v0.1 close-out: measure frame pacing/memory, exercise compressed textures,
+  verify warm shader-cache boots, validate editor bundling, check motion/audio,
+  and run a few real 2D projects.
+- Phase 4: performance/hardening only after those measurements exist.
 
 ## Environment notes (local only)
 

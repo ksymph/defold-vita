@@ -24,28 +24,34 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 3 — Tooling (code-complete / awaiting manual validation)
+- **Phase:** 3 — Tooling (code-complete; CLI and 2D runtime smoke validated)
 - **Last updated:** 2026-11-30
 - **Done:** Phases 1–3 code-complete. The headless engine boots from `app0:`
-  and the 2D engine reaches `first SwapBuffers` on hardware. The smoke VPK and
-  the bundled VPK install and launch; the LiveArea install error and the root
-  shader/resource packaging are fixed. On hardware the engine now compiles
-  shaders, opens audio at 48 kHz, loads the Vita gamepad map, and runs the smoke
-  script. Font glyph uploads use GL_LUMINANCE because vitaGL's GL_RED path
-  dereferences a null conversion callback, and unpack alignment is left at 4
-  because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Blockers:** Full rendering/input validation is still pending. Vita3K lacks
-  `libshacccg.suprx`, so it stops at shader compilation; its audio backend also
-  rejects the port. Hardware is required to validate the smoke scene.
-- **Next actions (manual):**
-  1. Install `vita-build-appimage/run5/vita-5-bundle.vpk` (or `vita-5-smoke.vpk`)
-     on hardware and verify sprites, GUI, tilemap, particles, font, sound,
-     gamepad, and touch.
-  2. If it fails, collect `ux0:data/Defold/boot.log`, `log.txt`, and the
-     `psp2core-*.psp2dmp` dump for the next run.
-  3. Run `--validate-only` and bundling from the editor with
-     `DEFOLD_VITA_ENGINE` set.
-  4. Measure frame pacing, memory, and shader cache behavior; then start Phase 4.
+  and the 2D engine runs on hardware. Run 5 launches without a crash: GUI text
+  renders, the engine opens a 48 kHz sound device, the smoke script runs, and
+  gamepad and front-touch events reach it. The install, LiveArea, root
+  shader/resource packaging, shader compilation, gamepad map, and font glyph
+  upload problems are fixed. Font glyph uploads use GL_LUMINANCE because
+  vitaGL's GL_RED path dereferences a null conversion callback, and unpack
+  alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
+- **Remaining for v0.1:** confirm the rest of the smoke checklist (sprite,
+  tilemap, particles, audible sound), measure frame pacing at 960×544,
+  exercise the PVRTC4/ETC1 profile with `--tc`, verify warm shader-cache boots,
+  validate editor bundling and `--validate-only`, check motion input and audio
+  latency, and run the LuaJIT benchmark.
+- **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
+  rejects the audio port, so it cannot validate shaders or sound.
+- **Next actions:**
+  1. Add lightweight frame-time, memory, and draw-call logging for hardware
+     runs, then record a few minutes of 960×544 pacing.
+  2. Rebuild the smoke scene with `--tc` so the Vita PVRTC4/ETC1 profile is
+     actually exercised; confirm the sprite and tilemap still render.
+  3. Launch twice to verify the shader cache makes the second boot fast and
+     stable.
+  4. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
+     set.
+  5. Sweep two or three small real 2D projects; record gaps as blockers.
+  6. Start Phase 4 once the v0.1 acceptance items above are measured.
 
 Update this section whenever the current phase or next actions change.
 
@@ -55,8 +61,8 @@ Update this section whenever the current phase or next actions change.
 | --- | --- | --- | --- |
 | 0 — Toolchain spike | Done | VitaSDK CMake project, vitaGL triangle, VPK | Triangle VPK builds and installs; rendering blocked on `libshacccg.suprx` (see `KNOWLEDGE.md`) |
 | 1 — Headless engine | Done | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` (Vita3K) |
-| 2 — 2D runtime | Code-complete / manual | Window/input/audio backend, `graphics_opengles` + vitaGL | 2D sample runs at target frame rate |
-| 3 — Tooling | Code-complete / manual | Bob platform, Vita bundler, editor command, validator | A project produces an installable VPK from CLI/editor |
+| 2 — 2D runtime | In progress | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke renders and accepts input; frame pacing not yet measured |
+| 3 — Tooling | In progress | Bob platform, Vita bundler, editor command, validator | CLI bundling validated end to end on hardware; editor path pending |
 | 4 — Performance/hardening | Not started | JIT tuning, shader cache/prewarm, memory and texture tuning | Stable 60 fps, no leaks, repeatable first/subsequent runs |
 | 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after v0.1 is solid |
 
@@ -86,16 +92,22 @@ Update this section whenever the current phase or next actions change.
 - [x] Add the Vita branch to the OpenGL ES headers and version detection.
 - [x] Build `graphics_opengles` for Vita without compute support.
 - [x] Add Vita to Bob's GLES shader adapter and prefer `LANGUAGE_GLES_SM100`.
-- [ ] Add a PVRTC/ETC1 texture profile (OS_ID_VITA is defined).
-- [ ] Validate built-in 2D shaders through vitaGL's GLSL translator (blocked on `libshacccg.suprx`).
+- [x] Add a PVRTC/ETC1 texture profile (OS_ID_VITA is defined).
+- [ ] Validate compressed textures on hardware with `--tc`; the default Bob
+  build keeps textures uncompressed, so run 5 did not exercise PVRTC4/ETC1.
+- [x] Validate built-in 2D shaders through vitaGL's GLSL translator (smoke run 5,
+  hardware).
 - [x] Add shader cache wiring (`vglSetShaderCachePath`); prewarm policy remains manual.
+- [ ] Verify warm-cache boots and cache invalidation across engine/game updates.
+- [ ] Add frame-time, memory, and draw-call logging for hardware runs.
 
 ### Audio and input
 
 - [x] Implement `device_vita.cpp` with `sceAudioOut`.
 - [x] Map `SceCtrl` buttons/axes and `SceTouch` to the existing `dmPlatform` API.
 - [x] Add a Vita entry to `default.gamepads`.
-- [ ] Validate audio latency and gamepad/touch edge cases (manual).
+- [x] Validate gamepad and front touch on hardware (smoke run 5).
+- [ ] Validate audio latency, motion input, and touch/gamepad edge cases (manual).
 
 ### LuaJIT
 
@@ -111,6 +123,7 @@ Update this section whenever the current phase or next actions change.
 - [x] Add the Vita shader adapter and texture-profile matching.
 - [x] Implement `VitaBundler` and VPK packaging.
 - [x] Add the editor bundle command and bundle settings.
+- [ ] Validate editor bundling and `--validate-only` with `DEFOLD_VITA_ENGINE` set.
 - [x] Add `VitaCompatibility` build-time validation and a `--validate-only` check.
 - [x] Document local engine artifact discovery (`--binary-output` or `DEFOLD_VITA_ENGINE`).
 
@@ -122,6 +135,7 @@ Update this section whenever the current phase or next actions change.
 - [x] Validate the Phase 0 triangle VPK installs and boots in Vita3K
   (rendering blocked on `libshacccg.suprx`).
 - [x] Add `scripts/vita/smoke/` and a packaging test checklist.
+- [x] Validate the 2D smoke scene on hardware (run 5: rendering, gamepad, touch).
 
 ## Parked ideas
 
