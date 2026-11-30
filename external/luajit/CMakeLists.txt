@@ -10,6 +10,13 @@ set(CMAKE_INSTALL_PREFIX "${DEFOLD_SDK_ROOT}/ext" CACHE PATH "External library i
 set(LUAJIT_REVISION 3e223cb8a41cff3b92931acb846af7b67a5d2537)
 set(LUAJIT_ARCHIVE "${CMAKE_CURRENT_SOURCE_DIR}/${LUAJIT_REVISION}.zip")
 set(LUAJIT_PATCH "${CMAKE_CURRENT_SOURCE_DIR}/defold.patch")
+set(LUAJIT_PATCHES "${LUAJIT_PATCH}")
+if(TARGET_PLATFORM STREQUAL "armv7-vita")
+  # LuaJITVita rebases the PSP2 port onto Defold's pinned revision. Apply it
+  # before defold.patch: the Vita patch is generated against the pristine
+  # archive, and git apply is strict about the post-defold context.
+  set(LUAJIT_PATCHES "${CMAKE_CURRENT_SOURCE_DIR}/vita.patch" "${LUAJIT_PATCH}")
+endif()
 set(LUAJIT_SOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/sources/LuaJIT-${LUAJIT_REVISION}")
 set(LUAJIT_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 if(CMAKE_CONFIGURATION_TYPES)
@@ -17,10 +24,13 @@ if(CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(Git REQUIRED)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LUAJIT_ARCHIVE}" "${LUAJIT_PATCH}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LUAJIT_ARCHIVE}" "${LUAJIT_PATCHES}")
 file(SHA256 "${LUAJIT_ARCHIVE}" archive_hash)
-file(SHA256 "${LUAJIT_PATCH}" patch_hash)
-set(signature "${archive_hash}\n${patch_hash}\n")
+set(signature "${archive_hash}\n")
+foreach(patch IN LISTS LUAJIT_PATCHES)
+  file(SHA256 "${patch}" patch_hash)
+  string(APPEND signature "${patch_hash}\n")
+endforeach()
 set(previous "")
 if(EXISTS "${LUAJIT_SOURCE_DIR}/.defold-source")
   file(READ "${LUAJIT_SOURCE_DIR}/.defold-source" previous)
@@ -28,14 +38,34 @@ endif()
 if(NOT signature STREQUAL previous)
   file(REMOVE_RECURSE "${LUAJIT_SOURCE_DIR}")
   file(ARCHIVE_EXTRACT INPUT "${LUAJIT_ARCHIVE}" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/sources" TOUCH)
-  execute_process(COMMAND "${GIT_EXECUTABLE}" apply --no-index --unsafe-paths "${LUAJIT_PATCH}"
-    WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
+  # Ignore the enclosing Defold repository so a build directory inside the
+  # checkout does not make git resolve patch paths from the repository root.
+  set(LUAJIT_GIT_ISOLATION "--git-dir=${CMAKE_CURRENT_BINARY_DIR}/.defold-no-git")
+  foreach(patch IN LISTS LUAJIT_PATCHES)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" "${LUAJIT_GIT_ISOLATION}"
+        apply --no-index --unsafe-paths "${patch}"
+      WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
+  endforeach()
   file(WRITE "${LUAJIT_SOURCE_DIR}/.defold-source" "${signature}")
 endif()
 set(LUAJIT_SRC "${LUAJIT_SOURCE_DIR}/src")
 
 # These options must agree in the runtime and the native VM generator.
 set(LUAJIT_DEFINITIONS LUA_USERDATA_ALIGNMENT=16)
+set(LUAJIT_HOST_EXTRA_CFLAGS "")
+if(TARGET_PLATFORM STREQUAL "armv7-vita")
+  # LuaJITVita: keep the JIT, use the PSP2 sysmalloc/mcode path, and drop FFI.
+  # Never set LUAJIT_DISABLE_JIT here.
+  list(APPEND LUAJIT_DEFINITIONS
+    LUAJIT_OS=LUAJIT_OS_PSP2 LUAJIT_DISABLE_GC64
+    LUAJIT_USE_SYSMALLOC LUAJIT_DISABLE_FFI)
+  # platform_vita.cmake forces 32-bit enums; the host VM generator must match
+  # or the first JIT trace aborts.
+  set(LUAJIT_HOST_EXTRA_CFLAGS "-fno-short-enums")
+  # Optional emulator prefix for the native VM generator. Needed when the host
+  # cannot natively execute 32-bit binaries (for example a 64-bit-only sandbox).
+  set(LUAJIT_HOST_RUNNER "$ENV{DEFOLD_LUAJIT_HOST_RUNNER}")
+endif()
 if(TARGET_PLATFORM MATCHES "-(ios|android)$")
   list(APPEND LUAJIT_DEFINITIONS LUAJIT_DISABLE_JIT LUAJIT_NUMMODE=2)
   if(TARGET_PLATFORM STREQUAL "armv7-android")
@@ -74,8 +104,11 @@ if(MSVC)
   target_compile_definitions(luajit PRIVATE "_CRT_STDIO_INLINE=__declspec(dllexport)__inline")
 else()
   target_compile_definitions(luajit PRIVATE _FILE_OFFSET_BITS=64 _LARGEFILE_SOURCE)
-  target_compile_options(luajit PRIVATE -U_FORTIFY_SOURCE
-    -fno-strict-aliasing -fno-strict-float-cast-overflow)
+  target_compile_options(luajit PRIVATE -U_FORTIFY_SOURCE -fno-strict-aliasing)
+  if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+    # Clang-only flag; GCC (including arm-vita-eabi) rejects it.
+    target_compile_options(luajit PRIVATE -fno-strict-float-cast-overflow)
+  endif()
   # Override platform stack protection after the inherited SDK options, as in upstream.
   set_source_files_properties(${LUAJIT_CORE_SOURCES} ${LUAJIT_LIB_SOURCES}
     "${LUAJIT_SRC}/lib_aux.c" "${LUAJIT_SRC}/lib_init.c"

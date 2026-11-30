@@ -161,6 +161,28 @@ without a firmware install to decrypt system modules. Rendering needs real
 hardware or Vita3K with an installed firmware (which provides a usable
 `libshacccg.suprx`).
 
+### Phase 1 headless build and boot
+
+`build.py` can now build the Vita external set:
+
+```sh
+./scripts/build.py --platform=armv7-vita --skip-tests build_ext
+```
+
+For the headless engine, configure with `DEFOLD_VITA_HEADLESS=ON` and
+`DEFOLD_ENGINE_LIB_SET=target` (see `platform_vita.cmake`). The build produces
+`dmengine_headless`; `vita-elf-create`/`vita-make-fself` convert it to
+`eboot.bin`. A minimal project built with Bob (game.projectc + compiled
+resources under `app0:`) boots in Vita3K with:
+
+```sh
+Vita3K --console --backend-renderer OpenGL --log-level 1 <app>.vpk
+```
+
+The emulator run loads `game.projectc`, resources, input bindings, and the main
+collection from `app0:`. This is emulator validation only; it does not exercise
+`vitaGL` or audio output.
+
 ## Runtime services
 
 ### Paths and files
@@ -283,15 +305,17 @@ Use the LuaJITVita port rather than disabling JIT.
   `ljv/v2.1` (upstream base `63c8f1a9`) onto Defold's pinned revision
   `3e223cb8a41cff3b92931acb846af7b67a5d2537`. It touches 12 source files and
   applies cleanly both to the pristine archive and after `defold.patch`.
-- The patch is **not wired into `external/luajit/CMakeLists.txt` yet**. Phase 1
-  must add the Vita definitions and host-generator flags.
-- CMake definitions for Vita: `LUAJIT_OS=LUAJIT_OS_PSP2`,
-  `LUAJIT_DISABLE_GC64`, `LUAJIT_USE_SYSMALLOC`.
-- Do **not** set `LUAJIT_DISABLE_JIT`.
-- v1 disables FFI: `LUAJIT_DISABLE_FFI`. Native extensions are out of scope and
-  this avoids the callback block and extra libraries.
-- Build the host VM generator with `-fshort-enums` and `LUAJIT_OS_PSP2`; a mismatch
-  causes a data abort on the first trace.
+- `external/luajit/CMakeLists.txt` applies `vita.patch` **before** `defold.patch`
+  for `armv7-vita`; `git apply` is strict about the post-defold context.
+- Targets use `LUAJIT_OS=LUAJIT_OS_PSP2`, `LUAJIT_DISABLE_GC64`,
+  `LUAJIT_USE_SYSMALLOC`, and `LUAJIT_DISABLE_FFI`. Do **not** set
+  `LUAJIT_DISABLE_JIT`.
+- The host VM generator must use the same enum layout as the target. Vita forces
+  `-fno-short-enums` (see ADR-0011); `LUAJIT_HOST_EXTRA_CFLAGS` carries the same
+  flag to `buildvm`.
+- `DEFOLD_LUAJIT_HOST_RUNNER` can prefix the host generator with an emulator when
+  the build host cannot execute 32-bit binaries. It is optional and empty on
+  normal hosts.
 - Link the kernel/module libraries needed for VM memblocks, plus `pthread` and `m`.
 - Limits: ~16 MB VM space total, up to 8 MB mcode, one thread running JIT code.
 - Bundle `jit/*.lua` only if using `jit.util`/`jit.p`.

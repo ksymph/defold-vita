@@ -74,7 +74,7 @@ def private_platform_file_tags(platform):
 def fallback_tags(platform):
     target = platform_target(platform)
     tags = []
-    if target in ("android", "ios", "linux", "macos", "web"):
+    if target in ("android", "ios", "linux", "macos", "web", "vita"):
         tags.append("posix")
     tags.append("default")
     return tags

@@ -45,6 +45,7 @@ BASE_PLATFORMS = [  'x86_64-linux', 'arm64-linux',
                     'x86_64-win32',
                     'arm64-ios', 'arm64_sim-ios',
                     'armv7-android', 'arm64-android', 'x86_64-android',
+                    'armv7-vita',
                     'wasm-web', 'wasm_pthread-web']
 
 # Private platform hooks can still list dependencies now built from source.
@@ -299,6 +300,7 @@ PLATFORM_PACKAGES = {
     'armv7-android':    PACKAGES_ANDROID,
     'arm64-android':    PACKAGES_ANDROID_64,
     'x86_64-android':   PACKAGES_ANDROID_X86_64,
+    'armv7-vita':       [],
     'wasm-web':         PACKAGES_EMSCRIPTEN,
     'wasm_pthread-web': PACKAGES_EMSCRIPTEN
 }

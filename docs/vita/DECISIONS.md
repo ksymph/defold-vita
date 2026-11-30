@@ -120,3 +120,31 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
 - **Consequences:** Phase 0 has one fewer moving part. The package's compile
   flags are not documented, so the shader-cache configuration remains an open
   question until a source build is measured.
+
+## ADR-0011: Force 32-bit enums on Vita
+
+- **Date:** 2026-11-30
+- **Status:** accepted
+- **Context:** `arm-vita-eabi-gcc` defaults to the ARM EABI small-enum layout.
+  Defold hashes and serializes structures containing enums and asserts
+  four-byte enum fields. LuaJIT also requires the target and its host VM
+  generator to agree on enum layout.
+- **Decision:** Build all Vita engine and external targets with
+  `-fno-short-enums`, and build the LuaJIT host generator with the same flag.
+  Apply `vita.patch` before `defold.patch`.
+- **Consequences:** Defold's layout assumptions hold. The engine and LuaJIT use
+  32-bit enums consistently; no per-structure workaround is needed.
+
+## ADR-0012: Keep a separate headless Vita build
+
+- **Date:** 2026-11-30
+- **Status:** accepted
+- **Context:** Phase 1 needs to validate dlib, LuaJIT, resources, and project
+  loading before vitaGL and the 2D window backend exist. Building the graphics
+  backend would force incomplete GL compatibility code into the first milestone.
+- **Decision:** Add `DEFOLD_VITA_HEADLESS` (default OFF). It selects
+  `graphics_null` and the null window backend. The default Vita build remains
+  the 2D `graphics_opengles` target.
+- **Consequences:** Phase 1 can be built and booted independently. Phase 2
+  removes the option from normal use; the headless target remains useful for
+  tests and CI.

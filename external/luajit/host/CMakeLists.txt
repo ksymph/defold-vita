@@ -53,17 +53,21 @@ foreach(setting IN LISTS host_settings)
 endforeach()
 
 set(src "${LUAJIT_SOURCE_DIR}/src")
+set(host_runner)
+if(LUAJIT_HOST_RUNNER)
+  separate_arguments(host_runner NATIVE_COMMAND "${LUAJIT_HOST_RUNNER}")
+endif()
 add_executable(minilua "${src}/host/minilua.c")
 if(NOT MSVC)
   target_link_libraries(minilua PRIVATE m)
 endif()
 add_custom_command(OUTPUT "${LUAJIT_GENERATED_DIR}/luajit.h"
-  COMMAND minilua "${src}/host/genversion.lua" "${src}/luajit_rolling.h"
+  COMMAND ${host_runner} minilua "${src}/host/genversion.lua" "${src}/luajit_rolling.h"
     "${LUAJIT_SOURCE_DIR}/.relver" "${LUAJIT_GENERATED_DIR}/luajit.h"
   DEPENDS minilua "${src}/host/genversion.lua" "${src}/luajit_rolling.h" "${LUAJIT_SOURCE_DIR}/.relver"
   VERBATIM)
 add_custom_command(OUTPUT "${LUAJIT_GENERATED_DIR}/host/buildvm_arch.h"
-  COMMAND minilua "${LUAJIT_SOURCE_DIR}/dynasm/dynasm.lua" -LN ${dasm_flags}
+  COMMAND ${host_runner} minilua "${LUAJIT_SOURCE_DIR}/dynasm/dynasm.lua" -LN ${dasm_flags}
     -o "${LUAJIT_GENERATED_DIR}/host/buildvm_arch.h" "${src}/vm_${dasm_arch}.dasc"
   DEPENDS minilua "${src}/vm_${dasm_arch}.dasc" "${LUAJIT_ARCH_FILE}"
   VERBATIM)
@@ -73,6 +77,10 @@ add_executable(buildvm "${src}/host/buildvm.c" "${src}/host/buildvm_asm.c"
 target_include_directories(buildvm PRIVATE "${LUAJIT_GENERATED_DIR}/host"
   "${LUAJIT_GENERATED_DIR}" "${src}")
 target_compile_definitions(buildvm PRIVATE ${LUAJIT_DEFINITIONS})
+if(LUAJIT_HOST_EXTRA_CFLAGS)
+  separate_arguments(luajit_host_extra_cflags NATIVE_COMMAND "${LUAJIT_HOST_EXTRA_CFLAGS}")
+  target_compile_options(buildvm PRIVATE ${luajit_host_extra_cflags})
+endif()
 if(MSVC)
   target_compile_definitions(minilua PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_compile_definitions(buildvm PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -84,7 +92,7 @@ foreach(lib IN ITEMS base math bit string table io os package debug jit ffi buff
 endforeach()
 set(outputs "${LUAJIT_VM_FILE}")
 add_custom_command(OUTPUT "${LUAJIT_VM_FILE}"
-  COMMAND buildvm -m "${LUAJIT_VM_MODE}" -o "${LUAJIT_VM_FILE}"
+  COMMAND ${host_runner} buildvm -m "${LUAJIT_VM_MODE}" -o "${LUAJIT_VM_FILE}"
   DEPENDS buildvm VERBATIM)
 foreach(mode IN ITEMS bcdef ffdef libdef recdef vmdef folddef)
   set(inputs ${lib_sources})
@@ -95,7 +103,7 @@ foreach(mode IN ITEMS bcdef ffdef libdef recdef vmdef folddef)
     set(output "${LUAJIT_GENERATED_DIR}/jit/vmdef.lua")
   endif()
   add_custom_command(OUTPUT "${output}"
-    COMMAND buildvm -m "${mode}" -o "${output}" ${inputs}
+    COMMAND ${host_runner} buildvm -m "${mode}" -o "${output}" ${inputs}
     DEPENDS buildvm ${inputs} VERBATIM)
   list(APPEND outputs "${output}")
 endforeach()

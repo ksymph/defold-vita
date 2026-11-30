@@ -157,6 +157,23 @@ class ToolChecks:
 
     def _setup_sdk(self):
         configuration = self.configuration
+        if configuration.target_platform == 'armv7-vita':
+            # VitaSDK is a user/local toolchain, not a Defold-packaged SDK.
+            root = os.environ.get('VITASDK') or os.path.join(os.path.expanduser('~'), 'vitasdk')
+            compiler = join(root, 'bin', 'arm-vita-eabi-gcc')
+            if not os.path.isfile(compiler):
+                raise sdk.SDKException(
+                    f'No VitaSDK found for armv7-vita. Set VITASDK or install VitaSDK at {root}.')
+            version = ''
+            version_path = join(root, 'version_info.txt')
+            if os.path.isfile(version_path):
+                with open(version_path, 'r', encoding='utf-8') as stream:
+                    for line in stream:
+                        if line.startswith('Built at'):
+                            version = line.strip()
+                            break
+            info = {'sdk': root, 'armv7-vita': {'version': version, 'path': root}}
+            return _Result(info, f'VitaSDK {version}'.strip(), root)
         info = sdk.get_sdk_info(join(configuration.ext, 'SDKs'), configuration.target_platform, True)
         if not info:
             raise sdk.SDKException(
@@ -169,6 +186,11 @@ class ToolChecks:
 
     def _setup_compiler(self):
         configuration = self.configuration
+        if configuration.target_platform == 'armv7-vita':
+            root = configuration.sdk_info.get('sdk')
+            compiler = join(root, 'bin', 'arm-vita-eabi-gcc')
+            version = run.env_command(os.environ, [compiler, '--version'], silent=True).splitlines()[0]
+            return _Result(compiler, version, compiler)
         info = configuration.sdk_info
         result = sdk.test_sdk(configuration.target_platform, info, verbose=configuration.verbose)
         if result is False:
