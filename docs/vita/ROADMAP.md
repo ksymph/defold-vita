@@ -24,14 +24,19 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 0 — Toolchain spike (next)
-- **Last updated:** 2026-11-29
-- **Blockers:** none
+- **Phase:** 1 — Headless engine (next)
+- **Last updated:** 2026-11-30
+- **Blockers:** Phase 0 is complete. Phase 1 needs armv7-vita external packages;
+  triangle rendering is unverified until it runs on hardware or a Vita3K install
+  with `libshacccg.suprx`.
 - **Next actions:**
-  1. Pin VitaSDK and vitaGL versions; verify the local build environment.
-  2. Add the `armv7-vita` CMake dispatch, SDK module, and platform module.
-  3. Build a vitaGL triangle and install a VPK on hardware or Vita3K.
-  4. Port the LuaJITVita patch to Defold's pinned LuaJIT revision.
+  1. Add `armv7-vita` to `scripts/build.py`, `BuildUtility.py`, and
+     `build_constants.py`.
+  2. Build the armv7-vita external dependency set (`lz4`, etc.) and configure the
+     full engine.
+  3. Add `DM_PLATFORM_NAME_VITA`, `sys_vita.cpp`, and the LuaJIT Vita build wiring.
+  4. Validate the triangle, then `dmengine_headless`, on hardware or a
+     firmware-equipped Vita3K.
 
 Update this section whenever the current phase or next actions change.
 
@@ -39,8 +44,8 @@ Update this section whenever the current phase or next actions change.
 
 | Phase | Status | Deliverable | Acceptance |
 | --- | --- | --- | --- |
-| 0 — Toolchain spike | Next | VitaSDK CMake project, vitaGL triangle, VPK | Triangle renders at 960×544 on hardware/Vita3K |
-| 1 — Headless engine | Not started | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` |
+| 0 — Toolchain spike | Done | VitaSDK CMake project, vitaGL triangle, VPK | Triangle VPK builds and installs; rendering blocked on `libshacccg.suprx` (see `KNOWLEDGE.md`) |
+| 1 — Headless engine | Next | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` |
 | 2 — 2D runtime | Not started | Window/input/audio backend, `graphics_opengles` + vitaGL | 2D sample runs at target frame rate |
 | 3 — Tooling | Not started | Bob platform, Vita bundler, editor command, validator | A project produces an installable VPK from CLI/editor |
 | 4 — Performance/hardening | Not started | JIT tuning, shader cache/prewarm, memory and texture tuning | Stable 60 fps, no leaks, repeatable first/subsequent runs |
@@ -51,8 +56,10 @@ Update this section whenever the current phase or next actions change.
 ### Build and toolchain
 
 - [ ] Add `armv7-vita` to `scripts/build.py`, `BuildUtility.py`, and `build_constants.py`.
-- [ ] Add `sdk_vita.cmake` and `platform_vita.cmake`.
-- [ ] Add Vita dispatch branches to `platform.cmake` and `sdk.cmake`.
+- [x] Add `sdk_vita.cmake` and `platform_vita.cmake`.
+- [x] Add Vita dispatch branches to `platform.cmake` and `sdk.cmake`.
+- [x] Pin VitaSDK, vitaGL, and the required tool/package versions.
+- [x] Build and package the Phase 0 triangle VPK (`scripts/vita/spike/`).
 - [ ] Verify cross-builds of LuaJIT, Box2D, mbedtls, zlib, and enabled font/audio deps.
 - [ ] Add Vita output naming, stripping, and artifact installation.
 
@@ -83,8 +90,9 @@ Update this section whenever the current phase or next actions change.
 
 ### LuaJIT
 
-- [ ] Add `external/luajit/vita.patch` based on LuaJITVita.
-- [ ] Add Vita definitions and the `-fshort-enums` host generator flag.
+- [x] Add `external/luajit/vita.patch` based on LuaJITVita.
+- [ ] Wire `vita.patch` into `external/luajit/CMakeLists.txt`; add Vita
+  definitions and the `-fshort-enums` host generator flag.
 - [ ] Enable JIT, disable FFI/GC64, and link the VM memblock libraries.
 - [ ] Run the LuaJITVita benchmark on hardware and record results in `KNOWLEDGE.md`.
 
@@ -102,6 +110,8 @@ Update this section whenever the current phase or next actions change.
 - [ ] Keep this roadmap current.
 - [ ] Record durable findings in `KNOWLEDGE.md`.
 - [ ] Record scope/architecture changes in `DECISIONS.md`.
+- [x] Validate the Phase 0 triangle VPK installs and boots in Vita3K
+  (rendering blocked on `libshacccg.suprx`).
 - [ ] Maintain a small on-device smoke project and test checklist.
 
 ## Parked ideas

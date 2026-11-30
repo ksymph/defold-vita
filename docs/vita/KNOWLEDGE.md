@@ -58,20 +58,108 @@ modules.
 
 ## Build and toolchain
 
+### Pinned toolchain (Phase 0)
+
+| Component | Pin |
+| --- | --- |
+| VitaSDK channel | `2026.08` (`vitasdk-core-2026.08.1-1`, built 2026-08-25) |
+| Compiler | `arm-vita-eabi-gcc` 15.2.0 |
+| vitaGL | `vita/vitaGL 0.0.0.r1539.gee07531-1` (commit `ee07531`) |
+| Support packages | `vitaShaRK 1.7`, `SceShaccCgExt 1.0.1-2`, `libmathneon r11`, `zlib 1.4`, `libzip 1.12.1` |
+| CMake | 4.x (validated with 4.5.1) |
+| Host configure tools | Ninja, JDK 25, protoc, Python 3 |
+
+Install into a prefix outside the repository, then verify the tools:
+
+```sh
+VITASDK_CHANNEL=2026.08 bash bootstrap-vitasdk.sh --install-dir "$HOME/vitasdk"
+export VITASDK="$HOME/vitasdk"
+export PATH="$VITASDK/bin:$PATH"
+yes | vdpm install vita/vitaGL vita/zlib vita/libzip
+```
+
+`vdpm` prompts even in scripts; pipe `yes` or call its pacman entry point with
+`--noconfirm`. The vitaGL package does not declare zlib/libzip, although its
+immediate-mode sample links them.
+
+Required tools, all present in the pinned channel:
+`arm-vita-eabi-gcc`, `arm-vita-eabi-g++`, `vita-elf-create`, `vita-make-fself`,
+`vita-mksfoex`, `vita-pack-vpk`.
+
+### CMake dispatch
+
 - `TARGET_PLATFORM=armv7-vita`; `TARGET_PLATFORM_OS=vita`.
-- `sdk_vita.cmake` finds `VITASDK` and sets VitaSDK's `vita.toolchain.cmake`.
+- `sdk.cmake` / `platform.cmake` dispatch to `sdk_vita.cmake` and
+  `platform_vita.cmake` as a public platform, not via
+  `DEFOLD_IS_PRIVATE_VENDOR`.
+- `sdk_vita.cmake` resolves `VITASDK` (CMake variable, then environment, then
+  `$HOME/vitasdk` and `/usr/local/vitasdk`), sets VitaSDK's
+  `share/vita.toolchain.cmake`, and verifies the compiler/packaging tools.
 - `platform_vita.cmake` sets:
-  - `DM_PLATFORM_VITA`
+  - `DM_PLATFORM_VITA` and `DM_HOSTFS=""`
   - `DEFOLD_PLATFORM_GRAPHICS_LIBS=graphics_opengles`
   - `DEFOLD_PLATFORM_GRAPHICS_SYMBOLS=GraphicsAdapterOpenGLES`
   - `DEFOLD_PLATFORM_SUPPORTS_COMPUTE=OFF`
-  - `DEFOLD_PLATFORM_SUPPORTS_FPIC=OFF` (unless testing proves otherwise)
-  - Vita system and `vitaGL` link libraries
+  - `DEFOLD_PLATFORM_SUPPORTS_FPIC=OFF`
+  - ARMv7-A/NEON/Cortex-A9 flags, `-Wl,-q`, and the initial system stub list
 - Add `-Wl,-q` so `vita-elf-create` can read relocations.
 - The standard `main.cpp` path should work; add a Vita-specific entry only if the
   toolchain or startup sequence requires it.
 - Build one generic Vita engine for v1. Do not build per-project engines or a
   separate 2D-only engine until the validator and packaging are stable.
+
+Phase 0 configures the dispatch with a reduced target set, because the full
+engine still needs external packages built for `armv7-vita`:
+
+```sh
+cmake -S . -B /tmp/vita-build/defold-sdk-only -G Ninja \
+  -DTARGET_PLATFORM=armv7-vita \
+  -DVITASDK="$HOME/vitasdk" \
+  -DDEFOLD_SDK_ROOT=/tmp/vita-build/sdk \
+  -DDEFOLD_SKIP_BOB_LIGHT=ON \
+  -DDEFOLD_ENGINE_LIB_SET=target \
+  -DDEFOLD_SELECTED_ENGINE_LIBS=sdk \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo
+```
+
+This passes and selects `arm-vita-eabi-gcc/g++` 15.2.0. The default
+`DEFOLD_ENGINE_LIB_SET=all` stops at `defold_import_external` for
+`ext/lib/armv7-vita/liblz4.a`; building the external set for Vita is Phase 1
+work.
+
+### Phase 0 triangle spike
+
+Source and packaging rules live in `scripts/vita/spike/`. Build out of tree:
+
+```sh
+cmake -S scripts/vita/spike -B /tmp/vita-spike-build -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/vita-spike-build
+```
+
+The build runs this chain and writes `vita_triangle.vpk`:
+
+```sh
+vita-elf-create vita_triangle vita_triangle.velf
+vita-make-fself -s vita_triangle.velf eboot.bin
+vita-mksfoex -s TITLE_ID=DEFOLDSPK "Defold Vita Triangle Spike" param.sfo
+vita-pack-vpk -s param.sfo -b eboot.bin vita_triangle.vpk
+```
+
+It links `vitaGL`, `stdc++`, `vitashark`, `SceShaccCgExt`, `SceShaccCg_stub`,
+the Sce stub libraries, and `zip`/`z`/`m`. The VPK is minimal: it contains
+`sce_sys/param.sfo` and `eboot.bin`, with no LiveArea/icon assets.
+
+Validation status (2026-11-30): the VPK installs and boots in the Vita3K
+continuous build (`--frontend sdl --backend-renderer OpenGL`), but
+`vglInitExtended` fails because `ur0:/data/libshacccg.suprx` is absent. No PUP or
+firmware was available, so this was **emulator install/boot validation only**,
+not rendering validation. Copying a console-dumped `libshacccg.suprx` into
+`ur0:data` is not enough: Vita3K reports `Invalid SELF ... still encrypted`
+without a firmware install to decrypt system modules. Rendering needs real
+hardware or Vita3K with an installed firmware (which provides a usable
+`libshacccg.suprx`).
 
 ## Runtime services
 
@@ -191,8 +279,12 @@ Use the LuaJITVita port rather than disabling JIT.
 
 - The patch adds `LUAJIT_OS_PSP2`, VM memblock allocation, mcode freeing, VM domain
   handling, short-enum host fixes, and optional FFI callback fixes.
-- Defold pins a newer LuaJIT v2.1 revision than LuaJITVita's base. Rebase the small
-  PSP2 patch onto Defold's revision as `external/luajit/vita.patch`.
+- `external/luajit/vita.patch` is ported from `DrakonPL/LuaJITVita` branch
+  `ljv/v2.1` (upstream base `63c8f1a9`) onto Defold's pinned revision
+  `3e223cb8a41cff3b92931acb846af7b67a5d2537`. It touches 12 source files and
+  applies cleanly both to the pristine archive and after `defold.patch`.
+- The patch is **not wired into `external/luajit/CMakeLists.txt` yet**. Phase 1
+  must add the Vita definitions and host-generator flags.
 - CMake definitions for Vita: `LUAJIT_OS=LUAJIT_OS_PSP2`,
   `LUAJIT_DISABLE_GC64`, `LUAJIT_USE_SYSMALLOC`.
 - Do **not** set `LUAJIT_DISABLE_JIT`.
@@ -280,11 +372,13 @@ pre-bundle validation command is the intended v1 design.
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |
 | Uncompressed textures | VRAM exhaustion | PVRTC/ETC1 profile and square atlases |
 | Missing `libshacccg.suprx` | Shader compile fails | Document prerequisite; test on hardware |
+| Vita3K without firmware | App boots, then `vglInitExtended` fails; a dumped module is rejected as still encrypted | Install firmware so Vita3K can decrypt `libshacccg.suprx`, or use hardware |
 | Vita3K-only testing | Works in emulator, fails on device | Verify on real hardware before calling done |
 
 ## Open questions
 
-- Exact vitaGL commit and build flags to pin.
+- The packaged vitaGL is pinned by commit, but its build flags (shader cache,
+  vertex-layout cache) are not recorded; build from source if those matter.
 - Best `vglInit*` memory thresholds for Defold's engine + game data.
 - Shader prewarm policy and cache invalidation/versioning.
 - Title ID, app name, and LiveArea asset defaults.

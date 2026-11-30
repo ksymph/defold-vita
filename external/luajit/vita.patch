@@ -1,0 +1,550 @@
+diff --git a/src/Makefile b/src/Makefile
+index 5a97bed..c0de8b0 100644
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -364,11 +364,18 @@ else
+   ifeq (GNU,$(TARGET_SYS))
+     TARGET_XLIBS+= -ldl
+   endif
++  ifeq (PSP2,$(TARGET_SYS))
++    TARGET_XLIBS+= -ldl -ltaihen_stub -lSceKernelModulemgr_stub -lSceSblSsMgr_stub -lSceLibKernel_stub -lSceSysmodule_stub -lpthread
++  endif
+ endif
+ endif
+ endif
+ 
+ ifneq ($(HOST_SYS),$(TARGET_SYS))
++  ifeq (PSP2,$(TARGET_SYS))
++    # arm-vita-eabi-gcc uses short enums. buildvm must see the same struct layout.
++    HOST_XCFLAGS+= -DLUAJIT_OS=LUAJIT_OS_PSP2 -DLUAJIT_USE_SYSMALLOC -fshort-enums
++  else
+   ifeq (Windows,$(TARGET_SYS))
+     HOST_XCFLAGS+= -malign-double -DLUAJIT_OS=LUAJIT_OS_WINDOWS
+   else
+@@ -386,6 +393,7 @@ ifneq ($(HOST_SYS),$(TARGET_SYS))
+   endif
+   endif
+   endif
++  endif
+ endif
+ 
+ ifneq (,$(CCDEBUG))
+@@ -592,6 +600,9 @@ endif
+ ifeq (PS3,$(TARGET_SYS))
+   BUILDMODE= static
+ endif
++ifeq (PSP2,$(TARGET_SYS))
++  BUILDMODE= static
++endif
+ 
+ ifeq (Windows,$(HOST_SYS))
+   MINILUA_T= host/minilua.exe
+diff --git a/src/host/buildvm_asm.c b/src/host/buildvm_asm.c
+index 3870b8f..aa95d50 100644
+--- a/src/host/buildvm_asm.c
++++ b/src/host/buildvm_asm.c
+@@ -327,7 +327,7 @@ void emit_asm(BuildCtx *ctx)
+   fprintf(ctx->fp, "\n");
+   switch (ctx->mode) {
+   case BUILD_elfasm:
+-#if !(LJ_TARGET_PS3 || LJ_TARGET_PSVITA)
++#if !(LJ_TARGET_PS3 || LJ_TARGET_PSVITA || LJ_TARGET_PSP2)
+     fprintf(ctx->fp, "\t.section .note.GNU-stack,\"\"," ELFASM_PX "progbits\n");
+ #endif
+ #if LJ_TARGET_PPC && !LJ_TARGET_PS3 && !LJ_ABI_SOFTFP
+diff --git a/src/lib_io.c b/src/lib_io.c
+index 5659ff5..aba2f1b 100644
+--- a/src/lib_io.c
++++ b/src/lib_io.c
+@@ -441,7 +441,7 @@ LJLIB_CF(io_popen)
+ LJLIB_CF(io_tmpfile)
+ {
+   IOFileUD *iof = io_file_new(L);
+-#if LJ_TARGET_PS3 || LJ_TARGET_PS4 || LJ_TARGET_PS5 || LJ_TARGET_PSVITA || LJ_TARGET_NX
++#if LJ_TARGET_PS3 || LJ_TARGET_PS4 || LJ_TARGET_PS5 || LJ_TARGET_PSVITA || LJ_TARGET_NX || LJ_TARGET_PSP2
+   iof->fp = NULL; errno = ENOSYS;
+ #else
+   iof->fp = tmpfile();
+diff --git a/src/lib_os.c b/src/lib_os.c
+index ae3fc85..d17f10c 100644
+--- a/src/lib_os.c
++++ b/src/lib_os.c
+@@ -76,7 +76,7 @@ LJLIB_CF(os_rename)
+ 
+ LJLIB_CF(os_tmpname)
+ {
+-#if LJ_TARGET_PS3 || LJ_TARGET_PS4 || LJ_TARGET_PS5 || LJ_TARGET_PSVITA || LJ_TARGET_NX
++#if LJ_TARGET_PS3 || LJ_TARGET_PS4 || LJ_TARGET_PS5 || LJ_TARGET_PSVITA || LJ_TARGET_NX || LJ_TARGET_PSP2
+   lj_err_caller(L, LJ_ERR_OSUNIQF);
+   return 0;
+ #else
+@@ -101,7 +101,7 @@ LJLIB_CF(os_tmpname)
+ 
+ LJLIB_CF(os_getenv)
+ {
+-#if LJ_TARGET_CONSOLE
++#if LJ_TARGET_CONSOLE || LJ_TARGET_PSP2
+   lua_pushnil(L);
+ #else
+   lua_pushstring(L, getenv(luaL_checkstring(L, 1)));  /* if NULL push nil */
+diff --git a/src/lib_package.c b/src/lib_package.c
+index 88218c2..a9b778b 100644
+--- a/src/lib_package.c
++++ b/src/lib_package.c
+@@ -550,7 +550,7 @@ static int lj_cf_package_seeall(lua_State *L)
+ static void setpath(lua_State *L, const char *fieldname, const char *envname,
+ 		    const char *def, int noenv)
+ {
+-#if LJ_TARGET_CONSOLE
++#if LJ_TARGET_CONSOLE || LJ_TARGET_PSP2
+   const char *path = NULL;
+   UNUSED(envname);
+ #else
+diff --git a/src/lj_arch.h b/src/lj_arch.h
+index 5f38806..6cd6295 100644
+--- a/src/lj_arch.h
++++ b/src/lj_arch.h
+@@ -34,11 +34,12 @@
+ 
+ /* Target OS. */
+ #define LUAJIT_OS_OTHER		0
+-#define LUAJIT_OS_WINDOWS	1
+-#define LUAJIT_OS_LINUX		2
+-#define LUAJIT_OS_OSX		3
+-#define LUAJIT_OS_BSD		4
+-#define LUAJIT_OS_POSIX		5
++#define LUAJIT_OS_PSP2  1
++#define LUAJIT_OS_WINDOWS	2
++#define LUAJIT_OS_LINUX		3
++#define LUAJIT_OS_OSX		4
++#define LUAJIT_OS_BSD		5
++#define LUAJIT_OS_POSIX		6
+ 
+ /* Number mode. */
+ #define LJ_NUMMODE_SINGLE	0	/* Single-number mode only. */
+@@ -74,7 +75,9 @@
+ /* Select native OS if no target OS defined. */
+ #ifndef LUAJIT_OS
+ 
+-#if defined(_WIN32) && !defined(_XBOX_VER)
++#if defined(__vita__)
++#define LUAJIT_OS	LUAJIT_OS_PSP2
++#elif defined(_WIN32) && !defined(_XBOX_VER)
+ #define LUAJIT_OS	LUAJIT_OS_WINDOWS
+ #elif defined(__linux__)
+ #define LUAJIT_OS	LUAJIT_OS_LINUX
+@@ -116,16 +119,20 @@
+ #define LJ_OS_NAME	"BSD"
+ #elif LUAJIT_OS == LUAJIT_OS_POSIX
+ #define LJ_OS_NAME	"POSIX"
++#elif LUAJIT_OS == LUAJIT_OS_PSP2
++#define LJ_OS_NAME	"PSP2"
++#define LUAJIT_USE_SYSMALLOC 1
+ #else
+ #define LJ_OS_NAME	"Other"
+ #endif
+ 
++#define LJ_TARGET_PSP2		(LUAJIT_OS == LUAJIT_OS_PSP2)
+ #define LJ_TARGET_WINDOWS	(LUAJIT_OS == LUAJIT_OS_WINDOWS)
+ #define LJ_TARGET_LINUX		(LUAJIT_OS == LUAJIT_OS_LINUX)
+ #define LJ_TARGET_OSX		(LUAJIT_OS == LUAJIT_OS_OSX)
+ #define LJ_TARGET_BSD		(LUAJIT_OS == LUAJIT_OS_BSD)
+ #define LJ_TARGET_POSIX		(LUAJIT_OS > LUAJIT_OS_WINDOWS)
+-#define LJ_TARGET_DLOPEN	LJ_TARGET_POSIX
++#define LJ_TARGET_DLOPEN	(LJ_TARGET_POSIX || LJ_TARGET_PSP2)
+ 
+ #if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+ #define LJ_TARGET_IOS		1
+@@ -630,6 +637,10 @@
+ 
+ #if defined(LUAJIT_DISABLE_PROFILE)
+ #define LJ_HASPROFILE		0
++#elif LJ_TARGET_PSP2
++/* The app must link -lpthread. */
++#define LJ_HASPROFILE		1
++#define LJ_PROFILE_PTHREAD	1
+ #elif LJ_TARGET_POSIX
+ #define LJ_HASPROFILE		1
+ #define LJ_PROFILE_SIGPROF	1
+diff --git a/src/lj_ccallback.c b/src/lj_ccallback.c
+index c4b25cd..dcd95c6 100644
+--- a/src/lj_ccallback.c
++++ b/src/lj_ccallback.c
+@@ -23,7 +23,14 @@
+ 
+ /* -- Target-specific handling of callback slots -------------------------- */
+ 
++#if LJ_TARGET_PSP2
++/* The callback code is one VM memblock, and a VM memblock is 1 MB at least.
++** lj_def.h cannot test LJ_TARGET_PSP2: it is included before lj_arch.h.
++*/
++#define CALLBACK_MCODE_SIZE	(1024*1024)
++#else
+ #define CALLBACK_MCODE_SIZE	(LJ_PAGESIZE * LJ_NUM_CBPAGE)
++#endif
+ 
+ #if LJ_OS_NOJIT
+ 
+@@ -272,6 +279,12 @@ static void *callback_mcode_init(global_State *g, uint32_t *page)
+ #define WIN32_LEAN_AND_MEAN
+ #include <windows.h>
+ 
++#elif LJ_TARGET_PSP2
++
++#include <psp2/kernel/sysmem.h>
++/* Not in the vitasdk headers. sceKernelFreeMemBlock does not release a VM memblock. */
++extern int sceKernelFreeMemBlockForVM(SceUID uid);
++
+ #elif LJ_TARGET_POSIX
+ 
+ #include <sys/mman.h>
+@@ -299,12 +312,32 @@ static void callback_mcode_new(CTState *cts)
+ {
+   size_t sz = (size_t)CALLBACK_MCODE_SIZE;
+   void *p, *pe;
++#if LJ_TARGET_PSP2
++  int domain_old = 0;
++#endif
+   if (CALLBACK_MAX_SLOT == 0)
+     lj_err_caller(cts->L, LJ_ERR_FFI_CBACKOV);
+ #if LJ_TARGET_WINDOWS
+   p = LJ_WIN_VALLOC(NULL, sz, MEM_RESERVE|MEM_COMMIT, PAGE_READWRITE);
+   if (!p)
+     lj_err_caller(cts->L, LJ_ERR_FFI_CBACKOV);
++#elif LJ_TARGET_PSP2
++  {
++    int fail;
++    SceUID block = sceKernelAllocMemBlockForVM("LuaJITCallbackCodeMemBlock", sz);
++    if (block < 0)
++      fail = 1;
++    else if (LJ_UNLIKELY(sceKernelGetMemBlockBase(block, &p) < 0))
++      fail = 1;
++    else if ((domain_old = lj_mcode_psp2_domain(1)) < 0)
++      fail = 1;
++    else
++      fail = 0;
++    if (fail) {
++      if (block >= 0) sceKernelFreeMemBlockForVM(block);
++      lj_err_caller(cts->L, LJ_ERR_FFI_CBACKOV);
++    }
++  }
+ #elif LJ_TARGET_POSIX
+   p = mmap(NULL, sz, PROT_READ|PROT_WRITE|CCPROT_CREATE,
+ 	   MAP_PRIVATE|MAP_ANONYMOUS|CCMAP_CREATE, -1, 0);
+@@ -328,6 +361,8 @@ static void callback_mcode_new(CTState *cts)
+     DWORD oprot;
+     LJ_WIN_VPROTECT(p, sz, PAGE_EXECUTE_READ, &oprot);
+   }
++#elif LJ_TARGET_PSP2
++  lj_mcode_psp2_domain(domain_old);  /* The JIT can have the domain open. */
+ #elif LJ_TARGET_POSIX
+ #if CCMAP_CREATE
+   pthread_jit_write_protect_np(1);
+@@ -346,6 +381,14 @@ void lj_ccallback_mcode_free(CTState *cts)
+ #if LJ_TARGET_WINDOWS
+   VirtualFree(p, 0, MEM_RELEASE);
+   UNUSED(sz);
++#elif LJ_TARGET_PSP2
++  {
++    SceUID block;
++    void *base = (void *)((uintptr_t)p & ~(uintptr_t)0xFFFFF);
++    block = sceKernelFindMemBlockByAddr(base, 0);
++    if (block >= 0) sceKernelFreeMemBlockForVM(block);
++    UNUSED(sz);
++  }
+ #elif LJ_TARGET_POSIX
+   munmap(p, sz);
+ #else
+diff --git a/src/lj_clib.c b/src/lj_clib.c
+index 218e9c0..31ffc70 100644
+--- a/src/lj_clib.c
++++ b/src/lj_clib.c
+@@ -42,6 +42,8 @@ LJ_NORET LJ_NOINLINE static void clib_error_(lua_State *L)
+ 
+ #if LJ_TARGET_CYGWIN
+ #define CLIB_SOPREFIX	"cyg"
++#elif LJ_TARGET_PSP2
++#define CLIB_SOPREFIX	""
+ #else
+ #define CLIB_SOPREFIX	"lib"
+ #endif
+@@ -50,6 +52,8 @@ LJ_NORET LJ_NOINLINE static void clib_error_(lua_State *L)
+ #define CLIB_SOEXT	"%s.dylib"
+ #elif LJ_TARGET_CYGWIN
+ #define CLIB_SOEXT	"%s.dll"
++#elif LJ_TARGET_PSP2
++#define CLIB_SOEXT	"%s.suprx"
+ #else
+ #define CLIB_SOEXT	"%s.so"
+ #endif
+@@ -69,11 +73,13 @@ static const char *clib_extname(lua_State *L, const char *name)
+       return name;
+ #endif
+     }
++#if !LJ_TARGET_PSP2  /* The PSP2 prefix is empty: CLIB_SOPREFIX[1] is out of bounds. */
+     if (!(name[0] == CLIB_SOPREFIX[0] && name[1] == CLIB_SOPREFIX[1] &&
+ 	  name[2] == CLIB_SOPREFIX[2])) {
+       name = lj_strfmt_pushf(L, CLIB_SOPREFIX "%s", name);
+       L->top--;
+     }
++#endif
+   }
+   return name;
+ }
+diff --git a/src/lj_jit.h b/src/lj_jit.h
+index be48040..6be2405 100644
+--- a/src/lj_jit.h
++++ b/src/lj_jit.h
+@@ -104,6 +104,15 @@
+ 
+ /* -- JIT engine parameters ----------------------------------------------- */
+ 
++#if LJ_TARGET_PSP2
++/* Each area is one VM memblock (1 MB granularity). The kernel picks the address. */
++#define JIT_P_sizemcode_DEFAULT	1024
++#define JIT_P_maxmcode_DEFAULT	8192
++#else
++#define JIT_P_sizemcode_DEFAULT	64
++#define JIT_P_maxmcode_DEFAULT	2048
++#endif
++
+ /* Optimization parameters and their defaults. Length is a char in octal! */
+ #define JIT_PARAMDEF(_) \
+   _(\010, maxtrace,	1000)	/* Max. # of traces in cache. */ \
+@@ -123,9 +132,9 @@
+   _(\011, recunroll,	2)	/* Min. unroll for true recursion. */ \
+   \
+   /* Size of each machine code area (in KBytes). */ \
+-  _(\011, sizemcode,	64) \
++  _(\011, sizemcode,	JIT_P_sizemcode_DEFAULT) \
+   /* Max. total size of all machine code areas (in KBytes). */ \
+-  _(\010, maxmcode,	2048) \
++  _(\010, maxmcode,	JIT_P_maxmcode_DEFAULT) \
+   /* End of list. */
+ 
+ enum {
+diff --git a/src/lj_mcode.c b/src/lj_mcode.c
+index c3032f4..5d068ca 100644
+--- a/src/lj_mcode.c
++++ b/src/lj_mcode.c
+@@ -38,13 +38,25 @@
+ void sys_icache_invalidate(void *start, size_t len);
+ #endif
+ 
++#if LJ_TARGET_PSP2
++#include <psp2/kernel/sysmem.h>
++/* Not in the vitasdk headers. sceKernelFreeMemBlock does not release a VM memblock. */
++extern int sceKernelFreeMemBlockForVM(SceUID uid);
++#endif
++
+ /* Synchronize data/instruction cache. */
+ void lj_mcode_sync(void *start, void *end)
+ {
+ #ifdef LUAJIT_USE_VALGRIND
+   VALGRIND_DISCARD_TRANSLATIONS(start, (char *)end-(char *)start);
+ #endif
+-#if LJ_TARGET_X86ORX64
++#if LJ_TARGET_PSP2
++  SceUID block;
++  void *base = (void *)((uintptr_t)start & ~(uintptr_t)0xFFFFF);
++  block = sceKernelFindMemBlockByAddr(base, 0);
++  /* Removed Assertion */
++  sceKernelSyncVMDomain(block, start, (char *)end-(char *)start);
++#elif LJ_TARGET_X86ORX64
+   UNUSED(start); UNUSED(end);
+ #elif LJ_TARGET_WINDOWS
+   FlushInstructionCache(GetCurrentProcess(), start, (char *)end-(char *)start);
+@@ -59,6 +71,27 @@ void lj_mcode_sync(void *start, void *end)
+ #endif
+ }
+ 
++#if LJ_TARGET_PSP2
++/* The VM domain switch is global: it changes all VM memblocks at once.
++** The domain is closed at the start. A second open or close fails in the
++** kernel, so the JIT and the FFI callbacks change it only through here.
++*/
++static int mcode_psp2_writable = 0;
++
++/* Make the VM domain writable (1) or executable (0).
++** Returns the old state, or a negative error.
++*/
++int lj_mcode_psp2_domain(int writable)
++{
++  int old = mcode_psp2_writable, err;
++  if (writable == old) return old;
++  err = writable ? sceKernelOpenVMDomain() : sceKernelCloseVMDomain();
++  if (err < 0) return err;
++  mcode_psp2_writable = writable;
++  return old;
++}
++#endif
++
+ #endif
+ 
+ #if LJ_HASJIT
+@@ -77,7 +110,54 @@ static LJ_NORET LJ_NOINLINE void mcode_protfail(jit_State *J)
+ }
+ #endif
+ 
+-#if LJ_TARGET_WINDOWS
++#if LJ_TARGET_PSP2
++
++/* The VM domain switch is global: it changes all VM memblocks at once.
++** So the protection of one area cannot change alone. See lj_mcode_patch.
++*/
++#define LUAJIT_PSP2PROTECT_MCODE
++#define MCPROT_RX	0
++#define MCPROT_RWX	1
++
++static int mcode_domain(int prot)
++{
++  int err = lj_mcode_psp2_domain(prot == MCPROT_RWX);
++  return err < 0 ? err : 0;
++}
++
++/* The kernel picks the address of a VM memblock, so the hint is ignored. */
++static void *mcode_alloc_at(uintptr_t hint, size_t sz, int prot)
++{
++  void *p;
++  SceUID block = sceKernelAllocMemBlockForVM("LuaJITCodeMemBlock", sz);
++  UNUSED(hint);
++  if (block < 0) return NULL;
++  if (sceKernelGetMemBlockBase(block, &p) < 0 || mcode_domain(prot) < 0) {
++    sceKernelFreeMemBlockForVM(block);
++    return NULL;
++  }
++  return p;
++}
++
++static void mcode_free(void *p, size_t sz)
++{
++  SceUID block = sceKernelFindMemBlockByAddr(p, 0);
++  UNUSED(sz);
++  if (block >= 0) sceKernelFreeMemBlockForVM(block);
++}
++
++static void mcode_setprot(jit_State *J, void *p, size_t sz, int prot)
++{
++  int err = mcode_domain(prot);
++  UNUSED(p); UNUSED(sz);
++#if LUAJIT_SECURITY_MCODE != 0
++  if (err < 0) mcode_protfail(J);
++#else
++  UNUSED(J); UNUSED(err);
++#endif
++}
++
++#elif LJ_TARGET_WINDOWS
+ 
+ #define MCPROT_RW	PAGE_READWRITE
+ #define MCPROT_RX	PAGE_EXECUTE_READ
+@@ -235,6 +315,12 @@ static void mcode_protect(jit_State *J, int prot)
+   UNUSED(J); UNUSED(prot);
+ }
+ 
++#else
++#if defined(LUAJIT_PSP2PROTECT_MCODE)
++
++#define MCPROT_GEN  MCPROT_RWX
++#define MCPROT_RUN  MCPROT_RX
++
+ #else
+ 
+ /* This is the default behaviour and much safer:
+@@ -248,6 +334,8 @@ static void mcode_protect(jit_State *J, int prot)
+ #define MCPROT_GEN	MCPROT_RW
+ #define MCPROT_RUN	MCPROT_RX
+ 
++#endif
++
+ /* Change protection of MCode area. */
+ static void mcode_protect(jit_State *J, int prot)
+ {
+@@ -265,6 +353,13 @@ static void mcode_protect(jit_State *J, int prot)
+ 
+ #define MCODE_RANGE64	((1u << LJ_TARGET_JUMPRANGE) - 0x10000u)
+ 
++#if LJ_TARGET_PSP2
++/* The kernel ignores the hint, so a second try gets the same block. */
++#define MCODE_ALLOC_TRIES	1
++#else
++#define MCODE_ALLOC_TRIES	16
++#endif
++
+ /* Set a memory range for mcode allocation with addr in the middle. */
+ static void mcode_setrange(jit_State *J, uintptr_t addr)
+ {
+@@ -297,14 +392,18 @@ static void *mcode_alloc(jit_State *J, size_t sz)
+   uintptr_t hint;
+   int i = 0, j;
+   if (!J->mcmin)  /* Place initial range near the interpreter code. */
++#if LJ_TARGET_PSP2
++    goto newrange;  /* The PSP2 kernel ignores the address hint. */
++#else
+     mcode_setrange(J, (uintptr_t)(void *)lj_vm_exit_handler);
++#endif
+   else if (!J->mcmax)  /* Switch to a new range (already flushed). */
+     goto newrange;
+   /* First try a contiguous area below the last one (if in range). */
+   hint = (uintptr_t)J->mcarea - sz;
+   if (!mcode_inrange(J, hint, sz))  /* Also takes care of NULL J->mcarea. */
+     goto probe;
+-  for (; i < 16; i++) {
++  for (; i < MCODE_ALLOC_TRIES; i++) {
+     void *p = mcode_alloc_at(hint, sz, MCPROT_GEN);
+     if (mcode_inrange(J, (uintptr_t)p, sz))
+       return p;  /* Success. */
+@@ -419,7 +518,12 @@ MCode *lj_mcode_patch(jit_State *J, MCode *ptr, int finish)
+     if (J->mcarea == ptr)
+       mcode_protect(J, MCPROT_RUN);
+     else
++#ifdef LUAJIT_PSP2PROTECT_MCODE
++      /* The switch is global: keep the state of the current area. */
++      mcode_setprot(J, NULL, 0, J->mcprot);
++#else
+       mcode_setprot(J, ptr, ((MCLink *)ptr)->size, MCPROT_RUN);
++#endif
+     return NULL;
+   } else {
+     uintptr_t base = (uintptr_t)J->mcarea, addr = (uintptr_t)ptr;
+diff --git a/src/lj_mcode.h b/src/lj_mcode.h
+index bd8d257..c6898c3 100644
+--- a/src/lj_mcode.h
++++ b/src/lj_mcode.h
+@@ -10,6 +10,9 @@
+ 
+ #if LJ_HASJIT || LJ_HASFFI
+ LJ_FUNC void lj_mcode_sync(void *start, void *end);
++#if LJ_TARGET_PSP2
++LJ_FUNC int lj_mcode_psp2_domain(int writable);
++#endif
+ #endif
+ 
+ #if LJ_HASJIT
+diff --git a/src/lj_prng.c b/src/lj_prng.c
+index 1bbb7ea..4b253c9 100644
+--- a/src/lj_prng.c
++++ b/src/lj_prng.c
+@@ -91,6 +91,10 @@ extern int sceRandomGetRandomNumber(void *buf, size_t len);
+ 
+ #include <unistd.h>
+ 
++#elif LJ_TARGET_PSP2
++
++extern int sceKernelGetRandomNumber(void *buf, size_t len);
++
+ #elif LJ_TARGET_WINDOWS || LJ_TARGET_XBOXONE
+ 
+ #define WIN32_LEAN_AND_MEAN
+@@ -185,6 +189,11 @@ int LJ_FASTCALL lj_prng_seed_secure(PRNGState *rs)
+   if (getentropy(rs->u, sizeof(rs->u)) == 0)
+     goto ok;
+ 
++#elif LJ_TARGET_PSP2
++
++  if (sceKernelGetRandomNumber(rs->u, sizeof(rs->u)) == 0)
++    goto ok;
++
+ #elif LJ_TARGET_UWP || LJ_TARGET_XBOXONE
+ 
+   if (BCryptGenRandom(NULL, (PUCHAR)(rs->u), (ULONG)sizeof(rs->u),

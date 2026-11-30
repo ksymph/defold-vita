@@ -105,3 +105,18 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
   changes; keep scratch ephemeral.
 - **Consequences:** Agents get a small, current context. Documentation maintenance
   becomes part of the definition of done.
+
+## ADR-0010: Use the VitaSDK-packaged vitaGL for Phase 0
+
+- **Date:** 2026-11-30
+- **Status:** accepted
+- **Context:** vitaGL can be built from source or installed as a versioned
+  package from the VitaSDK channel. The package is signed, reproducible, and
+  already matches the pinned channel; a source build is only needed for custom
+  compile flags.
+- **Decision:** Pin VitaSDK channel `2026.08` and the packaged
+  `vita/vitaGL 0.0.0.r1539.gee07531-1` (commit `ee07531`). Build vitaGL from
+  source later only if shader-cache/vertex-layout flags or patches are needed.
+- **Consequences:** Phase 0 has one fewer moving part. The package's compile
+  flags are not documented, so the shader-cache configuration remains an open
+  question until a source build is measured.

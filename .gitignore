@@ -73,6 +73,15 @@ external/**/build/
 *.velf
 *.self
 *.psp2dmp
+
+# Phase 0 triangle spike (out-of-tree builds are preferred)
+/scripts/vita/spike/build/
+/scripts/vita/spike/CMakeCache.txt
+/scripts/vita/spike/CMakeFiles/
+/scripts/vita/spike/vita_triangle
+/scripts/vita/spike/*.elf
+/scripts/vita/spike/eboot.bin
+/scripts/vita/spike/param.sfo
 editor/resources/splash.css
 editor/.calva/output-window/output.calva-repl
 editor/.lsp/sqlite.db
