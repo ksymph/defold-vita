@@ -39,6 +39,8 @@ public class GamepadConverterTest extends AbstractProtoBuilderTest {
         assertEquals("macos", GamepadConverter.normalizePlatform("arm64-macos"));
         assertEquals("android", GamepadConverter.normalizePlatform("arm64-android"));
         assertEquals("web", GamepadConverter.normalizePlatform("wasm_pthread-web"));
+        assertEquals("vita", GamepadConverter.normalizePlatform("armv7-vita"));
+        assertEquals("vita", GamepadConverter.normalizePlatform("vita"));
     }
 
     @Test

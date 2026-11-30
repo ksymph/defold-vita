@@ -361,6 +361,8 @@ public final class GamepadConverter {
                 return "switch";
             case "playstation":
                 return "playstation";
+            case "vita":
+                return "vita";
             case "xbox":
             case "xbone":
                 return "xbox";
@@ -388,6 +390,9 @@ public final class GamepadConverter {
                 }
                 if (normalized.endsWith("-ps4") || normalized.endsWith("-ps5")) {
                     return "playstation";
+                }
+                if (normalized.endsWith("-vita")) {
+                    return "vita";
                 }
                 if (normalized.endsWith("-xbone")) {
                     return "xbox";

@@ -104,6 +104,34 @@ public class GamepadBuilderTest {
     }
 
     @Test
+    public void testVitaDriverMatchesProjectPair() throws Exception {
+        File gamepads = File.createTempFile("vita-filter", ".gamepads");
+        gamepads.deleteOnExit();
+
+        try {
+            Files.write(gamepads.toPath(), ("driver {\n"
+                    + "  device: \"PS Vita Controller\"\n"
+                    + "  platform: \"vita\"\n"
+                    + "  dead_zone: 0.2\n"
+                    + "  map { input: GAMEPAD_RPAD_DOWN type: GAMEPAD_TYPE_BUTTON index: 0 }\n"
+                    + "}\n").getBytes(StandardCharsets.UTF_8));
+
+            byte[] outputBytes = GamepadBuilder.compile(
+                    gamepads.getAbsolutePath(),
+                    Files.readAllBytes(gamepads.toPath()),
+                    null,
+                    null,
+                    "armv7-vita");
+
+            GamepadMapsRuntime maps = GamepadMapsRuntime.parseFrom(outputBytes);
+            assertEquals(1, maps.getMappingsCount());
+            assertTrue(hasMapping(maps, "PS Vita Controller", false));
+        } finally {
+            gamepads.delete();
+        }
+    }
+
+    @Test
     public void testMainCombinesInputsAndFiltersByTargetPlatform() throws Exception {
         File gamepads = File.createTempFile("platform-filter", ".gamepads");
         File gamecontrollerdb = File.createTempFile("platform-filter", ".txt");

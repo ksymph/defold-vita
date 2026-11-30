@@ -30,7 +30,8 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   and the 2D engine reaches `first SwapBuffers` on hardware. The smoke VPK and
   the bundled VPK install and launch; the LiveArea install error and the root
   shader/resource packaging are fixed. Vita shaders now contain GLES 2.0
-  variants, and the audio device opens the MAIN port at its required 48 kHz.
+  variants, the gamepad map compiles for `armv7-vita`, and the audio device opens
+  the MAIN port at its required 48 kHz.
 - **Blockers:** Hardware rendering/audio/input validation is still pending.
   Vita3K lacks `libshacccg.suprx`, so it stops at shader compilation; its audio
   backend also rejects the port. Hardware or a firmware-equipped Vita3K is
