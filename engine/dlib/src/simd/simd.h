@@ -328,7 +328,7 @@ typedef struct dsimd_byte16_t
 // Preserve immediate shuffles through the C API, including in C++98 callers.
 // Indices select only the first register; the unused second operand avoids
 // evaluating a twice. Runtime indices use the inline function fallback.
-#if (defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 12)) && !defined(DM_SIMD_SCALAR_H)
+#if (defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 12 && !defined(DM_SIMD_NEON))) && !defined(DM_SIMD_SCALAR_H)
 #define SimdShuffle(a, x, y, z, w) \
     ((__builtin_constant_p(x) && __builtin_constant_p(y) && __builtin_constant_p(z) && __builtin_constant_p(w)) ? __builtin_shufflevector((a), SimdMake(0, 0, 0, 0), __builtin_constant_p(x) ? (x) : 0, __builtin_constant_p(y) ? (y) : 0, __builtin_constant_p(z) ? (z) : 0, __builtin_constant_p(w) ? (w) : 0) : SimdShuffle((a), (x), (y), (z), (w)))
 #define SimdShuffle2(a, b, x, y, z, w) \

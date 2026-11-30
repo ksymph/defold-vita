@@ -69,7 +69,7 @@ defold_target_link_libraries(profilerext_null "${TARGET_PLATFORM}" SCOPE PUBLIC 
 set_target_properties(profilerext_null PROPERTIES DEFOLD_SDK_HEADERS_TARGET profilerext_sdk_headers)
 
 set(PROFILER_INSTALL_TARGETS profilerext profilerext_null)
-if(NOT TARGET_PLATFORM MATCHES "^(wasm-web|wasm_pthread-web|arm64-nx64|x86_64-ps4|x86_64-ps5|x86_64-xbone)$")
+if(NOT TARGET_PLATFORM MATCHES "^(wasm-web|wasm_pthread-web|arm64-nx64|x86_64-ps4|x86_64-ps5|x86_64-xbone|armv7-vita)$")
   defold_add_library(profiler_remotery STATIC
     "${PROFILER_SRC_DIR}/remotery/profiler_remotery.cpp"
     "${PROFILER_SRC_DIR}/remotery/lib/Remotery.c")

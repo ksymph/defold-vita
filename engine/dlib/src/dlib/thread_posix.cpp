@@ -169,6 +169,10 @@ namespace dmThread
         (void)thread;
         pthread_setname_np(name);
 #elif defined(__EMSCRIPTEN__)
+#elif defined(__vita__)
+        // newlib's pthread_setname_np is not available on VitaSDK.
+        (void)thread;
+        (void)name;
 #else
         pthread_setname_np(ToNativeThread(thread), name);
 #endif

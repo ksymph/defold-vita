@@ -67,15 +67,30 @@
 #elif defined (__EMSCRIPTEN__)
 #include <GL/gl.h>
 #include <GL/glext.h>
+#elif defined (__vita__) || defined (DM_PLATFORM_VITA)
+#if !defined(DM_GRAPHICS_USE_OPENGLES)
+#error "Vita only supports the OpenGL ES backend (vitaGL)."
+#endif
+#include <vitaGL.h>
+#ifndef GL_ES_VERSION_2_0
+#define GL_ES_VERSION_2_0 1
+#endif
+// vitaGL is GLES2-class. 3D/array texture uploads are rejected by the build
+// validator; keep the call sites compilable as no-ops.
+#define DMGRAPHICS_TEX_IMAGE_3D(...)            ((void)0)
+#define DMGRAPHICS_TEX_SUB_IMAGE_3D(...)        ((void)0)
+#define DMGRAPHICS_COMPRESSED_TEX_IMAGE_3D(...) ((void)0)
 #else
 #error "Platform not supported."
 #endif
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__)
     #define DMGRAPHICS_TEX_IMAGE_3D                PFN_glTexImage3D
     #define DMGRAPHICS_TEX_SUB_IMAGE_3D            PFN_glTexSubImage3D
     #define DMGRAPHICS_COMPRESSED_TEX_IMAGE_3D     PFN_glCompressedTexImage3D
     #define DMGRAPHICS_COMPRESSED_TEX_SUB_IMAGE_3D PFN_glCompressedTexSubImage3D
+#elif defined(__vita__) || defined(DM_PLATFORM_VITA)
+    // Defined as no-ops in the Vita compatibility branch above.
 #else
     #define DMGRAPHICS_TEX_IMAGE_3D                glTexImage3D
     #define DMGRAPHICS_TEX_SUB_IMAGE_3D            glTexSubImage3D

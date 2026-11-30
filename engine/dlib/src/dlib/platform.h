@@ -24,10 +24,13 @@
 #define DM_PLATFORM_NAME_SWITCH  "switch"
 #define DM_PLATFORM_NAME_PLAYSTATION "playstation"
 #define DM_PLATFORM_NAME_XBOX    "xbox"
+#define DM_PLATFORM_NAME_VITA    "vita"
 
 // Note: DM_PLATFORM is used as a key in data files, e.g. ".gamepads"
 
-#if defined(ANDROID)
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+#define DM_PLATFORM DM_PLATFORM_NAME_VITA
+#elif defined(ANDROID)
 #define DM_PLATFORM DM_PLATFORM_NAME_ANDROID
 #elif defined(__linux__)
 #define DM_PLATFORM DM_PLATFORM_NAME_LINUX

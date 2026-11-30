@@ -23,7 +23,7 @@
 #include "dlib.h"
 
 // TODO: Reverse this if statement to set which platforms are actually supported!
-#if !(defined(_MSC_VER) || defined(ANDROID) || defined(__EMSCRIPTEN__) || defined(DM_PLATFORM_VENDOR))
+#if !(defined(_MSC_VER) || defined(ANDROID) || defined(__EMSCRIPTEN__) || defined(DM_PLATFORM_VENDOR) || defined(__vita__))
 
 #include <stdlib.h>
 #include <dlfcn.h>

@@ -41,6 +41,9 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
 #endif
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+#include <psp2/kernel/clib.h>
+#endif
 
 namespace dmLog
 {
@@ -324,6 +327,10 @@ void DoLogPlatform(LogSeverity severity, const char* output, int output_len)
 // iOS
 #elif TARGET_OS_IOS==1
     dmLog::__ios_log_print(severity, output);
+
+// PlayStation Vita: there is no useful stdout, so write to the debug console.
+#elif defined(__vita__) || defined(DM_PLATFORM_VITA)
+    sceClibPrintf("%.*s", output_len, output);
 #endif
 
 #ifdef __EMSCRIPTEN__

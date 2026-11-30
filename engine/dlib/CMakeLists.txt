@@ -265,6 +265,10 @@ set_target_properties(mbedtls_noasan PROPERTIES OUTPUT_NAME dmbedtls_noasan)
 foreach(_mbedtls_target IN LISTS _mbedtls_targets)
   target_include_directories(${_mbedtls_target} PUBLIC ${DLIB_MBEDTLS_INCLUDE_DIRS})
   target_compile_definitions(${_mbedtls_target} PUBLIC ${DLIB_MBEDTLS_DEFINES})
+  if(TARGET_PLATFORM STREQUAL "armv7-vita")
+    # newlib does not advertise _POSIX_VERSION, but provides clock_gettime().
+    target_compile_definitions(${_mbedtls_target} PRIVATE MBEDTLS_PLATFORM_IS_UNIXLIKE=1 _POSIX_VERSION=200809L)
+  endif()
 endforeach()
 
 # Keep the LZ4 wrapper's compression and decompression independently removable.

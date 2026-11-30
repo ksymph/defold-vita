@@ -24,19 +24,20 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 1 — Headless engine (next)
+- **Phase:** 2 — 2D runtime (next)
 - **Last updated:** 2026-11-30
-- **Blockers:** Phase 0 is complete. Phase 1 needs armv7-vita external packages;
-  triangle rendering is unverified until it runs on hardware or a Vita3K install
-  with `libshacccg.suprx`.
+- **Done:** Phase 1. `armv7-vita` is in the build tooling, the external set and
+  LuaJITVita build from source, and `dmengine_headless` boots and loads a 2D
+  project from `app0:` in Vita3K (emulator-only validation; no hardware run).
+- **Blockers:** `graphics_opengles`/vitaGL, audio, and input are not yet wired.
+  Triangle rendering remains unverified until it runs on hardware or a Vita3K
+  with `libshacccg.suprx`/firmware.
 - **Next actions:**
-  1. Add `armv7-vita` to `scripts/build.py`, `BuildUtility.py`, and
-     `build_constants.py`.
-  2. Build the armv7-vita external dependency set (`lz4`, etc.) and configure the
-     full engine.
-  3. Add `DM_PLATFORM_NAME_VITA`, `sys_vita.cpp`, and the LuaJIT Vita build wiring.
-  4. Validate the triangle, then `dmengine_headless`, on hardware or a
-     firmware-equipped Vita3K.
+  1. Implement `platform_window_vita.cpp` (vitaGL init, 960x544, vsync, input).
+  2. Finish the Vita `graphics_opengles` branches and disable compute.
+  3. Implement `device_vita.cpp` with `sceAudioOut` and restore OGG/tremolo.
+  4. Build and boot a 2D smoke scene with sprites, GUI, tilemap, particles, and
+     bitmap fonts; then package with the Phase 3 bundler.
 
 Update this section whenever the current phase or next actions change.
 
@@ -45,8 +46,8 @@ Update this section whenever the current phase or next actions change.
 | Phase | Status | Deliverable | Acceptance |
 | --- | --- | --- | --- |
 | 0 — Toolchain spike | Done | VitaSDK CMake project, vitaGL triangle, VPK | Triangle VPK builds and installs; rendering blocked on `libshacccg.suprx` (see `KNOWLEDGE.md`) |
-| 1 — Headless engine | Next | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` |
-| 2 — 2D runtime | Not started | Window/input/audio backend, `graphics_opengles` + vitaGL | 2D sample runs at target frame rate |
+| 1 — Headless engine | Done | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` (Vita3K) |
+| 2 — 2D runtime | Next | Window/input/audio backend, `graphics_opengles` + vitaGL | 2D sample runs at target frame rate |
 | 3 — Tooling | Not started | Bob platform, Vita bundler, editor command, validator | A project produces an installable VPK from CLI/editor |
 | 4 — Performance/hardening | Not started | JIT tuning, shader cache/prewarm, memory and texture tuning | Stable 60 fps, no leaks, repeatable first/subsequent runs |
 | 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after v0.1 is solid |
@@ -55,29 +56,29 @@ Update this section whenever the current phase or next actions change.
 
 ### Build and toolchain
 
-- [ ] Add `armv7-vita` to `scripts/build.py`, `BuildUtility.py`, and `build_constants.py`.
+- [x] Add `armv7-vita` to `scripts/build.py`, `BuildUtility.py`, and `build_constants.py`.
 - [x] Add `sdk_vita.cmake` and `platform_vita.cmake`.
 - [x] Add Vita dispatch branches to `platform.cmake` and `sdk.cmake`.
 - [x] Pin VitaSDK, vitaGL, and the required tool/package versions.
 - [x] Build and package the Phase 0 triangle VPK (`scripts/vita/spike/`).
-- [ ] Verify cross-builds of LuaJIT, Box2D, mbedtls, zlib, and enabled font/audio deps.
+- [x] Verify cross-builds of LuaJIT, Box2D, mbedtls, zlib, and enabled font/audio deps.
 - [ ] Add Vita output naming, stripping, and artifact installation.
 
 ### Runtime and platform
 
-- [ ] Add `DM_PLATFORM_NAME_VITA` and the `__vita__` branch in `platform.h`.
-- [ ] Implement `sys_vita.cpp` paths and filesystem glue.
-- [ ] Add POSIX fallback tags and Vita thread/mutex/time/file-descriptor support.
-- [ ] Stub sockets for v1 and make `dLib::FeaturesSupported` report no networking.
+- [x] Add `DM_PLATFORM_NAME_VITA` and the `__vita__` branch in `platform.h`.
+- [x] Implement `sys_vita.cpp` paths and filesystem glue.
+- [x] Add POSIX fallback tags and Vita thread/mutex/time/file-descriptor support.
+- [x] Stub sockets for v1 and make `dLib::FeaturesSupported` report no networking.
 - [ ] Implement `platform_window_vita.cpp` and disable the auxiliary GL context.
-- [ ] Add Vita logging, null crash handling, and unsupported profiler handling.
+- [x] Add Vita logging, null crash handling, and unsupported profiler handling.
 
 ### Graphics, shaders, textures
 
 - [ ] Add the Vita branch to the OpenGL ES headers and version detection.
 - [ ] Build `graphics_opengles` for Vita without compute support.
 - [ ] Add Vita to Bob's GLES shader adapter and prefer `LANGUAGE_GLES_SM100`.
-- [ ] Add `OS_ID_VITA` and a PVRTC/ETC1 texture profile.
+- [ ] Add a PVRTC/ETC1 texture profile (OS_ID_VITA is defined).
 - [ ] Validate built-in 2D shaders through vitaGL's GLSL translator.
 - [ ] Add shader cache/prewarm strategy.
 
@@ -91,14 +92,14 @@ Update this section whenever the current phase or next actions change.
 ### LuaJIT
 
 - [x] Add `external/luajit/vita.patch` based on LuaJITVita.
-- [ ] Wire `vita.patch` into `external/luajit/CMakeLists.txt`; add Vita
-  definitions and the `-fshort-enums` host generator flag.
-- [ ] Enable JIT, disable FFI/GC64, and link the VM memblock libraries.
+- [x] Wire `vita.patch` into `external/luajit/CMakeLists.txt`; add Vita
+  definitions and matching host-generator enum flags.
+- [x] Enable JIT, disable FFI/GC64, and link the VM memblock libraries.
 - [ ] Run the LuaJITVita benchmark on hardware and record results in `KNOWLEDGE.md`.
 
 ### Bob, bundler, editor
 
-- [ ] Add `Platform.Armv7Vita` and `PlatformArchitectures.Vita`.
+- [x] Add `Platform.Armv7Vita` and `PlatformArchitectures.Vita`.
 - [ ] Add the Vita shader adapter and texture-profile matching.
 - [ ] Implement `VitaBundler` and VPK packaging.
 - [ ] Add the editor bundle command and bundle settings.

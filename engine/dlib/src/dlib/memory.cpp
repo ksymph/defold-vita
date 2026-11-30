@@ -16,7 +16,7 @@
 #include "dalloca.h"
 #include <stdlib.h>
 #include <errno.h>
-#if defined(__ANDROID__) || defined(_MSC_VER)
+#if defined(__ANDROID__) || defined(_MSC_VER) || defined(__vita__)
 #include <malloc.h>
 #endif
 
@@ -31,7 +31,7 @@ namespace dmMemory
             return RESULT_INVAL;
         }
 
-#if defined(__ANDROID__)
+#if defined(__ANDROID__) || defined(__vita__)
         *(memptr) = memalign(alignment, size);
         if (*(memptr) == 0) {
             error = errno;

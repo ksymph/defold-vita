@@ -147,7 +147,9 @@ else()
         -Wall
         $<$<COMPILE_LANG_AND_ID:CXX,AppleClang,Clang>:-Wno-nontrivial-memcall>
         $<$<COMPILE_LANG_AND_ID:OBJCXX,AppleClang,Clang>:-Wno-nontrivial-memcall>
-        -Werror=format
+        # GCC's format diagnostic treats zero-length strings as an error; keep
+        # the warning but not the hard error on the Vita GCC toolchain.
+        $<$<NOT:$<STREQUAL:${TARGET_PLATFORM},armv7-vita>>:-Werror=format>
         -Werror=return-type
         -fvisibility=hidden
         -fno-exceptions

@@ -6,14 +6,22 @@ Promote durable findings to `KNOWLEDGE.md`, decisions to `DECISIONS.md`, and
 progress to `ROADMAP.md`. Delete notes that are no longer useful. Keep this file
 short.
 
-## Open questions
+## Active work breakdown
 
-- Which exact vitaGL commit and build flags should be pinned first?
-- What `vglInit*` RAM/CDRAM thresholds leave enough room for Defold and a typical
-  2D project?
-- How many built-in shader programs need prewarming on first run?
-- What title ID/app metadata should the default Vita bundle use?
-- Where should Bob look for a locally built Vita engine during editor bundling?
+- Phase 1: done (build tooling, dlib, LuaJIT, headless engine, Vita3K boot).
+- Phase 2: window/input backend, finish graphics compatibility, audio device,
+  2D smoke scene.
+- Phase 3: shader adapter, texture profile, VitaBundler/VPK, validator, editor
+  command.
+
+## Environment notes (local only)
+
+- Host builds use a downloaded glibc sysroot + LLVM clang because this sandbox
+  has no system compiler or headers.
+- 32-bit host tools (LuaJIT generator) run through `qemu-i386` via
+  `DEFOLD_LUAJIT_HOST_RUNNER`.
+- The headless engine and smoke project are validated in the extracted Vita3K
+  AppImage under `/tmp/AppDir`; no firmware is installed.
 
 ## Experiments
 

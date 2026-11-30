@@ -55,6 +55,8 @@
     #include <platform/platform_window_android.h>
     #include <EGL/egl.h>
     #include <GLES/gl.h>
+#elif defined(__vita__) || defined(DM_PLATFORM_VITA)
+    // vitaGL provides the GLES2 API; the window backend owns vglInit.
 #else
     #include <GL/gl.h>
 #endif
@@ -193,6 +195,8 @@
         #undef GL_ARRAY_BUFFER_ARB
         #undef GL_ELEMENT_ARRAY_BUFFER_ARB
     #endif
+#elif defined(__vita__) || defined(DM_PLATFORM_VITA)
+    // GLES2 entry points come from vitaGL.h in graphics_opengl_defines.h.
 #else
     #error "Platform not supported."
 #endif

@@ -403,7 +403,7 @@ if(TARGET_PLATFORM MATCHES "android")
   endif()
 endif()
 if(NOT TARGET_PLATFORM_OS STREQUAL "win32" AND
-   NOT TARGET_PLATFORM MATCHES "^(arm64-nx64|wasm-web|wasm_pthread-web|x86_64-ps4|x86_64-ps5|x86_64-xbone)$")
+   NOT TARGET_PLATFORM MATCHES "^(arm64-nx64|wasm-web|wasm_pthread-web|x86_64-ps4|x86_64-ps5|x86_64-xbone|armv7-vita)$")
   list(APPEND ENGINE_EXTRA_LIBS tremolo)
 endif()
 
@@ -444,7 +444,7 @@ if(NOT TARGET_PLATFORM MATCHES "web$")
   set(ENGINE_DEBUGGER_SYMBOLS LuaDebugger)
 endif()
 set(ENGINE_PROFILE_SYMBOLS ProfilerExt ProfilerBasic)
-if(NOT TARGET_PLATFORM MATCHES "^(wasm-web|wasm_pthread-web|arm64-nx64|x86_64-ps4|x86_64-ps5|x86_64-xbone)$")
+if(NOT TARGET_PLATFORM MATCHES "^(wasm-web|wasm_pthread-web|arm64-nx64|x86_64-ps4|x86_64-ps5|x86_64-xbone|armv7-vita)$")
   list(APPEND ENGINE_PROFILE_LIBS profiler_remotery)
   list(APPEND ENGINE_PROFILE_SYMBOLS ProfilerRemotery)
 endif()
@@ -517,6 +517,10 @@ function(engine_configure_executable target variant engine_lib engine_service_li
     target_link_libraries(${target} PRIVATE "-framework AVFoundation" "-framework GameController")
   elseif(TARGET_PLATFORM MATCHES "ios")
     target_link_libraries(${target} PRIVATE "-framework AVFoundation" "-framework UIKit" "-framework OpenGLES" "-framework QuartzCore" "-framework CoreGraphics")
+  elseif(TARGET_PLATFORM STREQUAL "armv7-vita")
+    # GNU ld scans archives once. gamesys_gui references descriptors that live
+    # in gamesys, which is listed earlier, so rescan the gamesys group.
+    target_link_libraries(${target} PRIVATE "-Wl,--start-group" ${ENGINE_GAMESYS_LIBS} gui "-Wl,--end-group")
   endif()
 endfunction()
 

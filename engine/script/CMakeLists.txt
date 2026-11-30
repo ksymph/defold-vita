@@ -78,6 +78,9 @@ if(TARGET_PLATFORM MATCHES "x86_64-ps[45]$")
   # The PlayStation LuaJIT package already contains the bit module.
   set(SCRIPT_BITOP_SOURCES)
   set(SCRIPT_LUASOCKET_SOURCES)
+elseif(TARGET_PLATFORM STREQUAL "armv7-vita")
+  # v1 has no networking; do not compile LuaSocket.
+  set(SCRIPT_LUASOCKET_SOURCES)
 else()
   list(FILTER SCRIPT_LUASOCKET_SOURCES EXCLUDE REGEX "/mime\\.c$")
   list(FILTER SCRIPT_LUASOCKET_SOURCES EXCLUDE REGEX "/serial\\.c$")
@@ -111,6 +114,9 @@ target_include_directories(script PUBLIC
 target_compile_definitions(script PRIVATE
   "DLIB_LOG_DOMAIN=\"SCRIPT\""
   "LUASOCKET_API=")
+if(TARGET_PLATFORM STREQUAL "armv7-vita")
+  target_compile_definitions(script PRIVATE DM_LUASOCKET_UNSUPPORTED)
+endif()
 if(WITH_ASAN AND TARGET_PLATFORM_OS STREQUAL "android")
   # The NDK's static unwinder bypasses ASAN's runtime interceptor.
   target_compile_definitions(script PRIVATE DM_ASAN_WRAP_UNWIND)

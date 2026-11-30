@@ -12,7 +12,7 @@
 // CONDITIONS OF ANY KIND, either express or implied. See the License for the
 // specific language governing permissions and limitations under the License.
 
-#if !(defined(__linux__) || defined(__MACH__))
+#if !(defined(__linux__) || defined(__MACH__) || defined(__vita__))
 #error "Unsupported platform"
 #endif
 

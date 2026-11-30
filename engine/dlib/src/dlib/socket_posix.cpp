@@ -29,7 +29,7 @@
 #include <dlib/dstrings.h>
 #endif
 
-#if defined(__linux__) || defined(__MACH__) || defined(__EMSCRIPTEN__)
+#if defined(__linux__) || defined(__MACH__) || defined(__EMSCRIPTEN__) || defined(__vita__)
 #include <unistd.h>
 #include <errno.h>
 #include <sys/socket.h>
@@ -727,7 +727,13 @@ namespace dmSocket
 #if defined(__MACH__)
         return RESULT_OK;
 #else
+#ifdef TCP_QUICKACK
         return SetSockoptBool(socket, IPPROTO_TCP, TCP_QUICKACK, use_quick_ack);
+#else
+        // Not every POSIX-like target (for example VitaSDK/newlib) exposes it.
+        (void)use_quick_ack;
+        return RESULT_OK;
+#endif
 #endif
     }
 
