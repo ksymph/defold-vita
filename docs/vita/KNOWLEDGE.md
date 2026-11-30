@@ -309,7 +309,7 @@ Use the LuaJITVita port rather than disabling JIT.
 - `external/luajit/vita.patch` is ported from `DrakonPL/LuaJITVita` branch
   `ljv/v2.1` (upstream base `63c8f1a9`) onto Defold's pinned revision
   `3e223cb8a41cff3b92931acb846af7b67a5d2537`. It touches 12 source files and
-  applies cleanly both to the pristine archive and after `defold.patch`.
+  applies cleanly to the pristine archive.
 - `external/luajit/CMakeLists.txt` applies `vita.patch` **before** `defold.patch`
   for `armv7-vita`; `git apply` is strict about the post-defold context.
 - Targets use `LUAJIT_OS=LUAJIT_OS_PSP2`, `LUAJIT_DISABLE_GC64`,

@@ -1067,6 +1067,8 @@ public class Project implements AutoCloseable {
     private void bundle(IProgress progress) throws IOException, CompileExceptionError {
         try (progress) {
             progress.message(IProgress.Message.Bundling.INSTANCE);
+            Platform platform = getPlatform();
+            VitaCompatibility.validate(this, hasOption("allow-unsupported"));
             boolean includeBase = !hasOption("package") || Arrays.asList(option("package", "").split(",")).contains("base");
             if (includeBase) {
                 com.dynamo.bob.archive.packages.PackageWriter.validateApplicationOutputs(this);
@@ -1095,8 +1097,6 @@ public class Project implements AutoCloseable {
                 return;
             }
 
-            Platform platform = getPlatform();
-            VitaCompatibility.validate(this, hasOption("allow-unsupported"));
             IBundler bundler = createBundler(platform);
 
             File bundleDir = getBundleOutputDirectory();
