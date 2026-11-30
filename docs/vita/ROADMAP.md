@@ -32,12 +32,13 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   shader/resource packaging are fixed. On hardware the engine now compiles
   shaders, opens audio at 48 kHz, loads the Vita gamepad map, and runs the smoke
   script. Font glyph uploads use GL_LUMINANCE because vitaGL's GL_RED path
-  dereferences a null conversion callback.
+  dereferences a null conversion callback, and unpack alignment is left at 4
+  because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
 - **Blockers:** Full rendering/input validation is still pending. Vita3K lacks
   `libshacccg.suprx`, so it stops at shader compilation; its audio backend also
   rejects the port. Hardware is required to validate the smoke scene.
 - **Next actions (manual):**
-  1. Install `vita-build-appimage/run4/vita-4-bundle.vpk` (or `vita-4-smoke.vpk`)
+  1. Install `vita-build-appimage/run5/vita-5-bundle.vpk` (or `vita-5-smoke.vpk`)
      on hardware and verify sprites, GUI, tilemap, particles, font, sound,
      gamepad, and touch.
   2. If it fails, collect `ux0:data/Defold/boot.log`, `log.txt`, and the

@@ -415,6 +415,7 @@ pre-bundle validation command is the intended v1 design.
 | `MAIN` audio port at 44.1 kHz | `sceAudioOutOpenPort` returns `0x80260008` | The MAIN port requires 48000 Hz; report 48 kHz from the device and let the mixer resample |
 | Vita gamepad platform mismatch | `.gamepadsc` is 0 bytes; engine logs "No gamepad map found" and uses the raw fallback | Normalize both `vita` and `armv7-vita` to `vita` in `GamepadConverter` |
 | vitaGL `GL_RED` subimage | Crash at PC 0 in `glTexSubImage2D` during the first font glyph upload | Map `TEXTURE_FORMAT_LUMINANCE`/`LUMINANCE_ALPHA` to `GL_LUMINANCE`/`GL_LUMINANCE_ALPHA` on Vita; vitaGL has no `U8_R` write callback |
+| vitaGL `glPixelStorei` | `GL_INVALID_ENUM` and debug assert during texture upload | vitaGL only supports `GL_UNPACK_ROW_LENGTH`; leave `GL_UNPACK_ALIGNMENT` at 4 and rely on its tightly packed row handling |
 | No early hardware logs | Splash hang with no diagnostics | Window backend appends to `ux0:data/Defold/boot.log` before/after vitaGL init |
 | GL calls from worker threads | Random crashes/glitches | Disable Defold's auxiliary GL context; keep GL on the init thread |
 | GLES2 has no UBOs | 3D lighting/PBR fail or draw nothing | Block 3D in v1; do not emulate UBOs |

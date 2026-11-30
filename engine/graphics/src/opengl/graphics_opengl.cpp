@@ -5802,6 +5802,13 @@ static void LogFrameBufferError(GLenum status)
             }
         }
 
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+        // vitaGL only implements GL_UNPACK_ROW_LENGTH and always reads
+        // uploads as tightly packed rows, which matches Defold's data. Calling
+        // glPixelStorei(GL_UNPACK_ALIGNMENT, ...) raises GL_INVALID_ENUM.
+        unpackAlignment = 4;
+#endif
+
         if (unpackAlignment != 4)
         {
             glPixelStorei(GL_UNPACK_ALIGNMENT, unpackAlignment);
