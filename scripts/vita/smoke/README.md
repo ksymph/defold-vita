@@ -13,9 +13,19 @@ scripts/vita/smoke/build.sh --engine <path-to-dmengine> --output /tmp/defold_vit
 ```
 
 The script builds with `bob-light`, then packages `game.projectc`, `main/`,
-`builtins/`, and `input/` into the VPK. Install the VPK and launch it through
-VitaShell. Rendering requires a console with `libshacccg.suprx`; a stock
-Vita3K install without firmware stops at `vglInitExtended`.
+`builtins/`, and `input/` into a minimal VPK (title id `DEFOLDSMK`, no LiveArea).
+For a full bundle with LiveArea, use Bob:
+
+```sh
+DEFOLD_VITA_ENGINE=<path-to-dmengine> \
+  java -cp "$DYNAMO_HOME/share/java/bob-light.jar" com.dynamo.bob.Bob \
+  --root <work-dir> --platform armv7-vita --variant debug \
+  --output build/default --bundle-output <bundle-dir> bundle
+```
+
+Install the VPK and launch it through VitaShell. Rendering requires a console with
+`libshacccg.suprx`; a stock Vita3K install without firmware stops at
+`vglInitExtended`.
 
 Expected behavior: the sprite and tilemap appear, the GUI text is readable,
 particles emit, a short sound plays on start, and the script prints touch and
