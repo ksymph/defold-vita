@@ -285,6 +285,17 @@ dropped (>2x target) frame counts, draw calls, free memory, and heap use. Intend
 for hardware measurement; it is off by default. Start it after the log file is
 open; reporting begins after the first presented frame.
 
+### Performance baseline
+
+- Run 6 (debug, 960x544, smoke scene): 59.9-60.1 fps, avg 16.68 ms,
+  p99 16.84 ms, max 24-28 ms, no dropped frames, 3 draw calls per frame.
+- Cold start is shader-bound: first presented frame after 5.9 s, then a 12.5 s
+  stall while the scene materials compile. Warm-cache boots are the next
+  measurement; prewarming belongs in Phase 4.
+- Free user memory is about 94 MiB after startup. `mallinfo` heap use drifts
+  about 21 KiB per 5 s report while free system memory stays flat; verify
+  whether this is report/console overhead or a real leak before chasing it.
+
 ### Shaders
 
 - Defold's SM100 path emits GLSL ES 1.00, which vitaGL translates to Cg.

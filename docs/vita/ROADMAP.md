@@ -24,32 +24,31 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 3 — Tooling (code-complete; CLI and 2D runtime smoke validated)
+- **Phase:** 3 — Tooling (code-complete; CLI validated)
 - **Last updated:** 2026-11-30
 - **Done:** Phases 1–3 code-complete. The headless engine boots from `app0:`
   and the 2D engine runs on hardware. Run 5 launches without a crash: GUI text
   renders, the engine opens a 48 kHz sound device, the smoke script runs, and
-  gamepad and front-touch events reach it. The install, LiveArea, root
+  gamepad and front-touch events reach it. Run 6 adds gated frame stats and
+  measures the smoke scene at 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no
+  drops, 3 draw calls) with about 94 MiB free. The install, LiveArea, root
   shader/resource packaging, shader compilation, gamepad map, and font glyph
   upload problems are fixed. Font glyph uploads use GL_LUMINANCE because
   vitaGL's GL_RED path dereferences a null conversion callback, and unpack
-  alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`. Frame
-  stats are available behind `vita.frame_stats` and report frame time
-  avg/p99/max, slow/drop counts, draw calls, free memory, and heap use.
+  alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
 - **Remaining for v0.1:** confirm the rest of the smoke checklist (sprite,
-  tilemap, particles, audible sound), measure frame pacing at 960×544,
-  exercise the PVRTC4/ETC1 profile with `--tc`, verify warm shader-cache boots,
-  validate editor bundling and `--validate-only`, check motion input and audio
-  latency, and run the LuaJIT benchmark.
+  tilemap, particles, audible sound), measure release pacing and warm-cache
+  boots, exercise compressed textures, validate editor bundling and
+  `--validate-only`, check motion input and audio latency, and run the LuaJIT
+  benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run6/vita-6-bundle.vpk` on hardware and record
-     a few minutes of `perf` lines at 960×544 in debug and release.
-  2. Rebuild the smoke scene with `--tc` so the Vita PVRTC4/ETC1 profile is
-     actually exercised; confirm the sprite and tilemap still render.
-  3. Launch twice to verify the shader cache makes the second boot fast and
-     stable.
+  1. Relaunch run 6 and compare `First presented frame` with the 5.9 s cold
+     start and the following 12.5 s scene-load stall.
+  2. Test `vita-build-appimage/run7/vita-7-bundle.vpk` (compressed textures,
+     1 s stats interval) for rendering and the heap drift.
+  3. Build and measure a release bundle.
   4. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
      set.
   5. Sweep two or three small real 2D projects; record gaps as blockers.
@@ -63,7 +62,7 @@ Update this section whenever the current phase or next actions change.
 | --- | --- | --- | --- |
 | 0 — Toolchain spike | Done | VitaSDK CMake project, vitaGL triangle, VPK | Triangle VPK builds and installs; rendering blocked on `libshacccg.suprx` (see `KNOWLEDGE.md`) |
 | 1 — Headless engine | Done | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` (Vita3K) |
-| 2 — 2D runtime | In progress | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke renders and accepts input; frame pacing not yet measured |
+| 2 — 2D runtime | Done | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke at 60 fps (run 6): avg 16.68 ms, p99 16.84 ms, no drops |
 | 3 — Tooling | In progress | Bob platform, Vita bundler, editor command, validator | CLI bundling validated end to end on hardware; editor path pending |
 | 4 — Performance/hardening | Not started | JIT tuning, shader cache/prewarm, memory and texture tuning | Stable 60 fps, no leaks, repeatable first/subsequent runs |
 | 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after v0.1 is solid |
