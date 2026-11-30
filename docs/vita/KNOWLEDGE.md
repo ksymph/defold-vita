@@ -332,11 +332,13 @@ open; reporting begins after the first presented frame.
 - Defold's Basis transcoder can output PVRTC1 4bpp and ETC1.
 - Add `OS_ID_VITA` and a Vita texture profile: PVRTC4 for square RGBA, ETC1 for
   RGB, RGBA fallback for non-square alpha textures.
-- `OS_ID_GENERIC` matches every target, so the profile builder keeps the
-  generic entry alongside the Vita entry. The loader takes the first supported
-  alternative, which is the generic RGBA one, so `--tc` has no runtime effect
-  (run 7). Fix the profile filtering to drop generic when a platform-specific
-  entry exists, or make the loader prefer transcoded alternatives.
+- `OS_ID_GENERIC` matches every target, so the profile builder treats it as a
+  fallback and drops it when the profile has an entry for the target OS. Without
+  that, the generic uncompressed RGBA alternative is kept ahead of the Vita
+  entry and the loader picks it, so `--tc` has no runtime effect.
+- With the Vita entry selected, Bob emits UASTC RGBA/RGB alternatives and the
+  runtime transcodes them to PVRTC4/ETC1. The existing `Transcoding:` log line
+  prints the chosen graphics format.
 - Prefer square power-of-two atlases. PVRTC1 is not suitable for every non-square
   texture; uncompressed RGBA costs VRAM.
 - Keep textures ≤2048 where possible; the GPU can do larger, but memory and

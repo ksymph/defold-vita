@@ -36,17 +36,15 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   font glyphs use GL_LUMINANCE because vitaGL's GL_RED path dereferences a null
   conversion callback, and unpack alignment is left at 4 because vitaGL rejects
   `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** make the compressed-texture path actually select
-  PVRTC/ETC1 (`OS_ID_GENERIC` currently shadows the Vita profile), measure
-  release pacing and profile the 4.7 s startup, validate editor bundling and
-  `--validate-only`, sweep two or three real 2D projects, check motion/audio
-  latency, and run the LuaJIT benchmark.
+- **Remaining for v0.1:** verify the compressed-texture path selects PVRTC/ETC1
+  on hardware, measure release pacing and profile the 4.7 s startup, validate
+  editor bundling and `--validate-only`, sweep two or three real 2D projects,
+  check motion/audio latency, and run the LuaJIT benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Fix texture-profile selection so the Vita entry wins over `OS_ID_GENERIC`
-     (or make the loader prefer transcoded alternatives). Rebuild with `--tc`
-     and verify a compressed format is actually selected and renders.
+  1. Install `vita-build-appimage/run14/vita-14-bundle.vpk` (`--tc`) and verify
+     the `Transcoding:` log reports PVRTC/ETC1 and the scene still renders.
   2. Build a release variant and record startup and pacing; add stage timestamps
      to `boot.log` to break down the remaining 4.7 s first-frame time.
   3. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
@@ -98,11 +96,13 @@ Update this section whenever the current phase or next actions change.
 - [x] Add Vita to Bob's GLES shader adapter and prefer `LANGUAGE_GLES_SM100`.
 - [x] Add a PVRTC/ETC1 texture profile (OS_ID_VITA is defined).
 - [x] Exercise `--tc` compressed builds on hardware (run 7).
-- [ ] Verify the runtime selects PVRTC/ETC1 instead of the RGBA fallback.
+- [x] Fix texture-profile filtering so `OS_ID_GENERIC` is a fallback and the
+  Vita entry wins (Bob unit test).
+- [ ] Verify the runtime selects PVRTC/ETC1 instead of the RGBA fallback (run 14).
 - [x] Validate built-in 2D shaders through vitaGL's GLSL translator (smoke run 5,
   hardware).
 - [x] Add shader cache wiring (`vglSetShaderCachePath`); prewarm policy remains manual.
-- [x] Build vitaGL with `HAVE_SHADER_CACHE` and `HAVE_VERTEX_LAYOUT_CACHE`
+- [x] Build vitaGL with `HAVE_SHADER_CACHE`
   (`scripts/vita/build_vitagl.sh`), and log the cache file count at window open.
 - [ ] Verify warm-cache boots and cache invalidation across engine/game updates.
 - [x] Add frame-time, memory, and draw-call logging for hardware runs

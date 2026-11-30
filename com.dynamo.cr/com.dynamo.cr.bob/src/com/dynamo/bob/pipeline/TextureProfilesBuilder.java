@@ -77,13 +77,7 @@ public class TextureProfilesBuilder extends ProtoBuilder<Graphics.TextureProfile
             Graphics.TextureProfile.Builder profileBuilder = Graphics.TextureProfile.newBuilder();
             profileBuilder.mergeFrom(profile);
             profileBuilder.clearPlatforms();
-
-            // Take only the platforms that matches the target platform
-            for (Graphics.PlatformProfile platformProfile : profile.getPlatformsList()) {
-                if (targetPlatform.matchesOS(platformProfile.getOs())) {
-                    profileBuilder.addPlatforms(platformProfile);
-                }
-            }
+            profileBuilder.addAllPlatforms(filterPlatformsForTarget(profile, targetPlatform));
 
             newProfiles.add(profileBuilder.build());
         }
@@ -99,5 +93,34 @@ public class TextureProfilesBuilder extends ProtoBuilder<Graphics.TextureProfile
         Graphics.TextureProfiles textureProfiles = texProfilesBuilder.build();
 
         task.output(0).setContent(textureProfiles.toByteArray());
+    }
+
+    /**
+     * Returns the platform entries that apply to the target platform.
+     * OS_ID_GENERIC matches every target and is only used as a fallback when the
+     * profile has no entry for the target's own OS. Without this a generic
+     * uncompressed entry would be kept ahead of a platform-specific compressed
+     * entry, and the runtime picks the first supported alternative.
+     */
+    public static List<Graphics.PlatformProfile> filterPlatformsForTarget(Graphics.TextureProfile profile, Platform targetPlatform) {
+        boolean hasSpecificMatch = false;
+        for (Graphics.PlatformProfile platformProfile : profile.getPlatformsList()) {
+            if (platformProfile.getOs() != Graphics.PlatformProfile.OS.OS_ID_GENERIC && targetPlatform.matchesOS(platformProfile.getOs())) {
+                hasSpecificMatch = true;
+                break;
+            }
+        }
+
+        List<Graphics.PlatformProfile> result = new LinkedList<Graphics.PlatformProfile>();
+        for (Graphics.PlatformProfile platformProfile : profile.getPlatformsList()) {
+            if (!targetPlatform.matchesOS(platformProfile.getOs())) {
+                continue;
+            }
+            if (hasSpecificMatch && platformProfile.getOs() == Graphics.PlatformProfile.OS.OS_ID_GENERIC) {
+                continue;
+            }
+            result.add(platformProfile);
+        }
+        return result;
     }
 }

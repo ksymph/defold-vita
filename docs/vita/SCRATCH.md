@@ -10,10 +10,9 @@ short.
 
 - Phases 1–2: done. The smoke scene validates sprites, tilemaps, GUI/DF fonts,
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
-- v0.1 close-out: fix compressed-texture selection (`OS_ID_GENERIC` shadows the
-  Vita profile), release pacing and startup breakdown, editor bundling,
-  `--validate-only`, real 2D projects, motion/audio latency, and the LuaJIT
-  benchmark.
+- v0.1 close-out: verify compressed-texture selection (run 14), release pacing
+  and startup breakdown, editor bundling, `--validate-only`, real 2D projects,
+  motion/audio latency, and the LuaJIT benchmark.
 - Phase 4: performance/hardening after the close-out measurements.
 - Phase 4: performance/hardening only after those measurements exist.
 

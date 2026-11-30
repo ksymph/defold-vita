@@ -4,6 +4,7 @@
 #
 # Usage:
 #   scripts/vita/smoke/build.sh --engine <dmengine ELF> [--output <file.vpk>]
+#                                [--texture-compression]
 #
 # Requires DYNAMO_HOME with share/java/bob-light.jar and VITASDK.
 
@@ -13,12 +14,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 PROJECT="$ROOT/scripts/vita/smoke/project"
 ENGINE=""
 OUTPUT=""
+TC_ARG=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --engine) ENGINE="${2:-}"; shift 2 ;;
         --output) OUTPUT="${2:-}"; shift 2 ;;
-        -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+        --texture-compression) TC_ARG="--tc"; shift ;;
+        -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
@@ -41,6 +44,7 @@ java -cp "$BOB_LIGHT" com.dynamo.bob.Bob \
     --platform armv7-vita \
     --variant debug \
     --output build/default \
+    $TC_ARG \
     build
 
 if [[ -z "$ENGINE" ]]; then
