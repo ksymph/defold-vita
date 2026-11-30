@@ -276,6 +276,15 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
   `vglInitExtended`. Prewarming the built-in 2D shaders during a loading screen
   is still a Phase 4 task.
 
+### Frame stats
+
+Set `vita.frame_stats = 1` (default `0`) and optionally
+`vita.frame_stats_interval` (seconds, default `5`) in `game.project`. The engine
+then logs `perf` lines with frame time avg/p99/max, fps, slow (>1.5x target) and
+dropped (>2x target) frame counts, draw calls, free memory, and heap use. Intended
+for hardware measurement; it is off by default. Start it after the log file is
+open; reporting begins after the first presented frame.
+
 ### Shaders
 
 - Defold's SM100 path emits GLSL ES 1.00, which vitaGL translates to Cg.

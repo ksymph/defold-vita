@@ -120,6 +120,10 @@ extern uint32_t      DEBUG_SPC_SIZE;
 #include <platform/platform_window_ios.h>
 #endif
 
+#if defined(DM_PLATFORM_VITA)
+#include <platform_vita_perf.h>
+#endif
+
 DM_PROPERTY_EXTERN(rmtp_Script);
 DM_PROPERTY_U32(rmtp_LuaMem, 0, PROFILE_PROPERTY_FRAME_RESET, "kb", &rmtp_Script); // kilo bytes
 DM_PROPERTY_U32(rmtp_LuaRefs, 0, PROFILE_PROPERTY_FRAME_RESET, "# Lua references", &rmtp_Script);
@@ -1367,6 +1371,13 @@ namespace dmEngine
                 }
             }
         }
+
+        // Frame stats must start after the log file is open so the startup line
+        // is captured, but before graphics initialization so a shader failure
+        // still leaves a diagnostic trace.
+#if defined(DM_PLATFORM_VITA)
+        dmVitaPerf::Initialize(engine->m_Config);
+#endif
 
         const char* update_order = dmConfigFile::GetString(engine->m_Config, "gameobject.update_order", 0);
 

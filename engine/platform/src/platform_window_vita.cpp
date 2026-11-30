@@ -38,6 +38,7 @@
 
 #include "window.hpp"
 #include "platform_window_constants.h"
+#include "platform_vita_perf.h"
 
 #define VITA_WIDTH  960
 #define VITA_HEIGHT 544
@@ -262,6 +263,8 @@ namespace dmPlatform
 
     WindowResult OpenWindow(HWindow window, const WindowCreateParams& params)
     {
+        dmVitaPerf::Reset();
+
         if (window->m_WindowOpened)
             return WINDOW_RESULT_WINDOW_ALREADY_OPENED;
 
@@ -540,6 +543,7 @@ namespace dmPlatform
         if (window->m_SwapInterval)
             vglWaitVblankStart(GL_TRUE);
         vglSwapBuffers(GL_FALSE);
+        dmVitaPerf::EndFrame();
     }
 
     void SetDeviceState(HWindow window, WindowDeviceState state, bool op1)

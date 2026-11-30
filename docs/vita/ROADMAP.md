@@ -33,7 +33,9 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   shader/resource packaging, shader compilation, gamepad map, and font glyph
   upload problems are fixed. Font glyph uploads use GL_LUMINANCE because
   vitaGL's GL_RED path dereferences a null conversion callback, and unpack
-  alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
+  alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`. Frame
+  stats are available behind `vita.frame_stats` and report frame time
+  avg/p99/max, slow/drop counts, draw calls, free memory, and heap use.
 - **Remaining for v0.1:** confirm the rest of the smoke checklist (sprite,
   tilemap, particles, audible sound), measure frame pacing at 960×544,
   exercise the PVRTC4/ETC1 profile with `--tc`, verify warm shader-cache boots,
@@ -42,8 +44,8 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Add lightweight frame-time, memory, and draw-call logging for hardware
-     runs, then record a few minutes of 960×544 pacing.
+  1. Install `vita-build-appimage/run6/vita-6-bundle.vpk` on hardware and record
+     a few minutes of `perf` lines at 960×544 in debug and release.
   2. Rebuild the smoke scene with `--tc` so the Vita PVRTC4/ETC1 profile is
      actually exercised; confirm the sprite and tilemap still render.
   3. Launch twice to verify the shader cache makes the second boot fast and
@@ -99,7 +101,8 @@ Update this section whenever the current phase or next actions change.
   hardware).
 - [x] Add shader cache wiring (`vglSetShaderCachePath`); prewarm policy remains manual.
 - [ ] Verify warm-cache boots and cache invalidation across engine/game updates.
-- [ ] Add frame-time, memory, and draw-call logging for hardware runs.
+- [x] Add frame-time, memory, and draw-call logging for hardware runs
+  (`vita.frame_stats`).
 
 ### Audio and input
 

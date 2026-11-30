@@ -32,10 +32,10 @@ target_compile_definitions(defold_sdk INTERFACE
 # Headless builds use the null window; the 2D runtime uses the Vita backend.
 if(DEFOLD_VITA_HEADLESS)
   set(DEFOLD_PLATFORM_WINDOW_LIBRARY platform_null CACHE STRING "Vita window library" FORCE)
-  set(DEFOLD_PLATFORM_WINDOW_SOURCES "${DEFOLD_HOME}/engine/platform/src/platform_window_null.cpp" CACHE STRING "Vita window sources" FORCE)
+  set(DEFOLD_PLATFORM_WINDOW_SOURCES "${DEFOLD_HOME}/engine/platform/src/platform_window_null.cpp;${DEFOLD_HOME}/engine/platform/src/platform_vita_perf.cpp" CACHE STRING "Vita window sources" FORCE)
 else()
   set(DEFOLD_PLATFORM_WINDOW_LIBRARY platform CACHE STRING "Vita window library" FORCE)
-  set(DEFOLD_PLATFORM_WINDOW_SOURCES "${DEFOLD_HOME}/engine/platform/src/platform_window_vita.cpp" CACHE STRING "Vita window sources" FORCE)
+  set(DEFOLD_PLATFORM_WINDOW_SOURCES "${DEFOLD_HOME}/engine/platform/src/platform_window_vita.cpp;${DEFOLD_HOME}/engine/platform/src/platform_vita_perf.cpp" CACHE STRING "Vita window sources" FORCE)
 endif()
 
 target_compile_options(defold_sdk INTERFACE

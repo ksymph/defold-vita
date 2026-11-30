@@ -15,3 +15,7 @@ gamepads = /builtins/input/default.gamepads
 
 [graphics]
 texture_profiles = /builtins/graphics/default.texture_profiles
+
+[vita]
+frame_stats = 1
+frame_stats_interval = 5

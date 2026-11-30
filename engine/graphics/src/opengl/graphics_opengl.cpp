@@ -57,6 +57,7 @@
     #include <GLES/gl.h>
 #elif defined(__vita__) || defined(DM_PLATFORM_VITA)
     // vitaGL provides the GLES2 API; the window backend owns vglInit.
+    #include <platform_vita_perf.h>
 #else
     #include <GL/gl.h>
 #endif
@@ -3308,6 +3309,9 @@ static void LogFrameBufferError(GLenum status)
     {
         DM_PROFILE(__FUNCTION__);
         DM_PROPERTY_ADD_U32(rmtp_DrawCalls, 1);
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+        dmVitaPerf::AddDrawCall();
+#endif
         assert(buffer);
 
         OpenGLBuffer* index_buffer = (OpenGLBuffer*) buffer;
@@ -3336,6 +3340,9 @@ static void LogFrameBufferError(GLenum status)
         OpenGLContext* context = (OpenGLContext*) _context;
         DM_PROFILE(__FUNCTION__);
         DM_PROPERTY_ADD_U32(rmtp_DrawCalls, 1);
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+        dmVitaPerf::AddDrawCall();
+#endif
         assert(context);
 
         DrawSetup(context);

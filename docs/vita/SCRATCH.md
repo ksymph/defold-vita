@@ -10,9 +10,9 @@ short.
 
 - Phases 1–3: code-complete; the 2D smoke scene renders text and accepts input
   on hardware (run 5).
-- v0.1 close-out: measure frame pacing/memory, exercise compressed textures,
-  verify warm shader-cache boots, validate editor bundling, check motion/audio,
-  and run a few real 2D projects.
+- v0.1 close-out: `run6` adds gated frame stats; measure frame pacing/memory,
+  exercise compressed textures, verify warm shader-cache boots, validate editor
+  bundling, check motion/audio, and run a few real 2D projects.
 - Phase 4: performance/hardening only after those measurements exist.
 
 ## Environment notes (local only)
