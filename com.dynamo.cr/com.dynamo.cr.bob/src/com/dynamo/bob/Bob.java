@@ -489,6 +489,8 @@ public class Bob {
                 opt(null, "all-packages", ZERO, "Build or bundle Base and all external packages"),
                 opt(null, "package", MANY, "Package name to build or bundle; use base for the application"),
                 opt("ea", "exclude-archive", ZERO, "Exclude resource archives from application bundle. Use this to create an empty Defold application for use as a build target"),
+                opt(null, "validate-only", ZERO, "Validate the project for the target platform and exit without building"),
+                opt(null, "allow-unsupported", ZERO, "Allow unsupported resources when validating (developer option)"),
                 opt("e", "email", ONE, "User email"),
                 opt("u", "auth", ONE, "User auth token"),
 
@@ -998,6 +1000,12 @@ public class Bob {
                     validateChoicesList(project, "build-artifacts", validArtifacts);
                 }
                 TimeProfiler.stop();
+
+                if (project.hasOption("validate-only")) {
+                    com.dynamo.bob.vita.VitaCompatibility.validate(project, project.hasOption("allow-unsupported"));
+                    System.out.println("Validation passed for " + platform.getPair());
+                    return new InvocationResult(true, Collections.emptyList());
+                }
 
                 boolean ret = true;
                 StringBuilder errors = new StringBuilder();

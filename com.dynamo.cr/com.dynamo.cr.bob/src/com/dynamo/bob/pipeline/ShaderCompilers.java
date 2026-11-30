@@ -41,6 +41,7 @@ public class ShaderCompilers {
         return platform.matchesOS(OS.OS_ID_ANDROID) ||
                platform.matchesOS(OS.OS_ID_WEB) ||
                platform.matchesOS(OS.OS_ID_IOS) ||
+               platform.matchesOS(OS.OS_ID_VITA) ||
                (platform.isLinux() && platform.getArch().equals("arm64"));
     }
 
@@ -171,7 +172,9 @@ public class ShaderCompilers {
             if (isComputeType) {
                 return;
             }
-            shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM300);
+            if (!platform.matchesOS(OS.OS_ID_VITA)) {
+                shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM300);
+            }
             if (!compileOptions.excludeGlesSm100) {
                 shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM100);
             }
@@ -415,6 +418,9 @@ public class ShaderCompilers {
                 platform == Platform.X86_64Android ||
                 platform == Platform.WasmWeb || platform == Platform.WasmPthreadWeb) {
             shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM300);
+            shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM100);
+        } else if (platform == Platform.Armv7Vita) {
+            // vitaGL is GLES2-class: only GLSL ES 1.00 is usable.
             shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM100);
         }
         return shaderLanguages;

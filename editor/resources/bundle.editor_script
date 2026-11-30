@@ -126,6 +126,23 @@ local function bundle_windows(show_dialog)
     editor.bundle.create(config, output_directory, {platform = config.platform, architectures = config.platform})
 end
 
+--- VITA
+
+local vita_bundle_dialog = editor.ui.component(function(props)
+    local config, set_config = editor.ui.use_state(props.config)
+    return editor.bundle.dialog(localization.message("dialog.bundle.header.vita"), config, nil, nil, {
+        editor.bundle.common_variant_grid_row(config, set_config),
+        editor.bundle.texture_compression_grid_row(config, set_config),
+        editor.bundle.check_boxes_grid_row(config, set_config)
+    })
+end)
+
+local function bundle_vita(show_dialog)
+    local config = editor.bundle.config(show_dialog, "bundle.vita", vita_bundle_dialog)
+    local output_directory = editor.bundle.output_directory(show_dialog, "armv7-vita")
+    editor.bundle.create(config, output_directory, {platform = "armv7-vita", architectures = "armv7-vita"})
+end
+
 --- IOS
 
 local function make_setter_with_validation(set_config, set_error, errors_fn)
@@ -557,6 +574,7 @@ function M.get_commands()
         editor.bundle.command(localization.message("command.project.bundle-windows"), "project.bundle-windows", bundle_windows),
         editor.bundle.command(localization.message("command.project.bundle-linux"), "project.bundle-linux", bundle_linux),
         editor.bundle.command(localization.message("command.project.bundle-html5"), "project.bundle-html5", bundle_html5),
+        editor.bundle.command(localization.message("command.project.bundle-vita"), "project.bundle-vita", bundle_vita),
     }
 end
 
@@ -590,6 +608,7 @@ function M.get_prefs_schema()
         ["bundle.windows"] = editor.bundle.config_schema(editor.bundle.desktop_variant_schema, {
             platform = editor.prefs.schema.enum({values = windows_platforms})
         }),
+        ["bundle.vita"] = editor.bundle.config_schema(editor.bundle.common_variant_schema, {}),
         ["bundle.ios"] = editor.bundle.config_schema(editor.bundle.common_variant_schema, {
             sign = editor.prefs.schema.boolean({default = true}),
             ["code-signing-identity"] = editor.prefs.schema.string(),

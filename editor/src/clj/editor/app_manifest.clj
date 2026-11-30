@@ -56,7 +56,9 @@
     ;; windows
     :x86_64-win32
     ;; web
-    :wasm-web :wasm_pthread-web})
+    :wasm-web :wasm_pthread-web
+    ;; vita (homebrew; no native extensions)
+    :armv7-vita})
 
 (def windows-lib-name-overrides
   {"vpx" "vpx"

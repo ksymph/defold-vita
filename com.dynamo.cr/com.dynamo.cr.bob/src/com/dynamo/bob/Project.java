@@ -31,6 +31,7 @@ import com.dynamo.bob.archive.publisher.ZipPublisher;
 import com.dynamo.bob.bundle.BundleHelper;
 import com.dynamo.bob.bundle.BundlerParams;
 import com.dynamo.bob.bundle.IBundler;
+import com.dynamo.bob.vita.VitaCompatibility;
 import com.dynamo.bob.cache.ResourceCache;
 import com.dynamo.bob.fs.ClassLoaderMountPoint;
 import com.dynamo.bob.fs.DefaultFileSystem;
@@ -1095,6 +1096,7 @@ public class Project implements AutoCloseable {
             }
 
             Platform platform = getPlatform();
+            VitaCompatibility.validate(this, hasOption("allow-unsupported"));
             IBundler bundler = createBundler(platform);
 
             File bundleDir = getBundleOutputDirectory();

@@ -47,6 +47,8 @@ public class PlatformTest {
         testPlatformGet(Platform.Arm64Android);
         testPlatformGet(Platform.WasmWeb);
         testPlatformGet(Platform.WasmPthreadWeb);
+        // Verifies the public Vita platform is reachable through its pair.
+        testPlatformGet(Platform.Armv7Vita);
     }
 
     @Test
@@ -67,6 +69,9 @@ public class PlatformTest {
 
         assertSame(PlatformProfile.OS.OS_ID_LINUX, Platform.get("x86_64-linux").getOsID());
         assertSame(PlatformProfile.OS.OS_ID_LINUX, Platform.get("arm64-linux").getOsID());
+
+        // Verifies the Vita OS id mapping.
+        assertSame(PlatformProfile.OS.OS_ID_VITA, Platform.get("armv7-vita").getOsID());
 
         assertNull(Platform.get(""));
     }
@@ -110,6 +115,9 @@ public class PlatformTest {
 
         assertTrue(Platform.WasmWeb.matchesOS(PlatformProfile.OS.OS_ID_WEB));
         assertTrue(Platform.WasmPthreadWeb.matchesOS(PlatformProfile.OS.OS_ID_WEB));
+
+        // Verifies Vita shader/profile matching uses its OS id.
+        assertTrue(Platform.Armv7Vita.matchesOS(PlatformProfile.OS.OS_ID_VITA));
     }
 
 }

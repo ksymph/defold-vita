@@ -1,4 +1,11 @@
 platforms:
+  armv7-vita:
+    context:
+      excludeLibs: []
+      excludeSymbols: []
+      symbols: []
+      libs: []
+      linkFlags: []
   arm64-ios:
     context:
       excludeLibs: []
