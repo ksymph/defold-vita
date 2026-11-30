@@ -41,11 +41,13 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   in a 2x2 block, a dark blue clear color, and a one-second tone; hardware now
   shows the background, sprite, tilemap, and GUI text. The shader cache works:
   `shader_cache_v1` held 12 files, the warm first frame is 4.7 s, and the 12.3 s
-  scene-load stall is gone. The install, LiveArea, root shader/resource
-  packaging, shader compilation, gamepad map, and font glyph upload problems are
-  fixed. Font glyph uploads use GL_LUMINANCE because vitaGL's GL_RED path
-  dereferences a null conversion callback, and unpack alignment is left at 4
-  because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
+  scene-load stall is gone. Run 11 confirms the one-second tone; particles are
+  now started from the first update because the component does not exist during
+  script init. The install, LiveArea, root shader/resource packaging, shader
+  compilation, gamepad map, and font glyph upload problems are fixed. Font glyph
+  uploads use GL_LUMINANCE because vitaGL's GL_RED path dereferences a null
+  conversion callback, and unpack alignment is left at 4 because vitaGL rejects
+  `GL_UNPACK_ALIGNMENT`.
 - **Remaining for v0.1:** make particles render and confirm the tone, confirm
   the compressed-texture path actually selects a compressed format, measure
   release pacing and the idle heap drift, validate editor bundling and
@@ -54,12 +56,12 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run11/vita-11-bundle.vpk`. The script-error
-     diagnostic is removed, particles are explicitly started, and the particle
-     blend is alpha instead of additive. Report whether particles and the tone
-     appear, and send `log.txt` and `boot.log`.
-  2. If particles still do not render, use the `ParticleFX diag` log lines to
-     check whether the component is added to update, started, and submitted.
+  1. Install `vita-build-appimage/run12/vita-12-bundle.vpk`. The one-second tone
+     now plays; the particle `play_particlefx` post moved from `init` to the
+     first update, because the component does not exist yet during script init.
+     Report whether particles appear and send `log.txt`.
+  2. If particles still do not render, the `ParticleFX diag` lines now show the
+     play result, created component count, start, and submitted item count.
   3. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
      one-time format log if the profile falls back to RGBA.
   4. Build and measure a release bundle, validate editor bundling, sweep real

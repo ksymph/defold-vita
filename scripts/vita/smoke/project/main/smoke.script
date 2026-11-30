@@ -4,12 +4,16 @@ end
 
 function init(self)
   msg.post(".", "acquire_input_focus")
-  msg.post("#particles", "play_particlefx")
   print("Vita smoke: init")
   beep()
 end
 
 function update(self, dt)
+  if not self.particles_started then
+    self.particles_started = true
+    local result = msg.post("#particles", "play_particlefx")
+    print("Vita smoke: particle play result=" .. tostring(result))
+  end
 end
 
 function on_input(self, action_id, action)
