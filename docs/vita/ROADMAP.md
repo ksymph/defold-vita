@@ -29,19 +29,19 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 - **Done:** Phases 1–3 code-complete. The headless engine boots from `app0:`
   and the 2D engine reaches `first SwapBuffers` on hardware. The smoke VPK and
   the bundled VPK install and launch; the LiveArea install error and the root
-  shader/resource packaging are fixed. Vita shaders now contain GLES 2.0
-  variants, the gamepad map compiles for `armv7-vita`, and the audio device opens
-  the MAIN port at its required 48 kHz.
-- **Blockers:** Hardware rendering/audio/input validation is still pending.
-  Vita3K lacks `libshacccg.suprx`, so it stops at shader compilation; its audio
-  backend also rejects the port. Hardware or a firmware-equipped Vita3K is
-  required to validate the smoke scene.
+  shader/resource packaging are fixed. On hardware the engine now compiles
+  shaders, opens audio at 48 kHz, loads the Vita gamepad map, and runs the smoke
+  script. Font glyph uploads use GL_LUMINANCE because vitaGL's GL_RED path
+  dereferences a null conversion callback.
+- **Blockers:** Full rendering/input validation is still pending. Vita3K lacks
+  `libshacccg.suprx`, so it stops at shader compilation; its audio backend also
+  rejects the port. Hardware is required to validate the smoke scene.
 - **Next actions (manual):**
-  1. Install `vita-build-appimage/run3/vita-3-bundle.vpk` (or `vita-3-smoke.vpk`)
+  1. Install `vita-build-appimage/run4/vita-4-bundle.vpk` (or `vita-4-smoke.vpk`)
      on hardware and verify sprites, GUI, tilemap, particles, font, sound,
      gamepad, and touch.
-  2. If it fails, collect `ux0:data/Defold/boot.log` and
-     `ux0:data/Defold/log.txt` for the next run.
+  2. If it fails, collect `ux0:data/Defold/boot.log`, `log.txt`, and the
+     `psp2core-*.psp2dmp` dump for the next run.
   3. Run `--validate-only` and bundling from the editor with
      `DEFOLD_VITA_ENGINE` set.
   4. Measure frame pacing, memory, and shader cache behavior; then start Phase 4.

@@ -340,6 +340,14 @@ static inline void glGetActiveUniformsiv(GLuint, GLsizei, const GLuint*, GLenum,
 // Texture formats
 // Some platforms (e.g Android) supports texture formats even when undefined
 // We check this at runtime through extensions supported
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+// vitaGL's glTexSubImage2D lacks a write callback for
+// SCE_GXM_TEXTURE_FORMAT_U8_R, which is what GL_RED produces on Vita. Font
+// glyph uploads then call a null function pointer. GL_LUMINANCE maps to L8,
+// which vitaGL handles, and samples the glyph in the red channel as expected.
+#define DMGRAPHICS_TEXTURE_FORMAT_LUMINANCE                 (GL_LUMINANCE)
+#define DMGRAPHICS_TEXTURE_FORMAT_LUMINANCE_ALPHA           (GL_LUMINANCE_ALPHA)
+#else
 #if defined(GL_RED) && !defined (__EMSCRIPTEN__)
 #define DMGRAPHICS_TEXTURE_FORMAT_LUMINANCE                 (GL_RED)
 #else
@@ -350,6 +358,7 @@ static inline void glGetActiveUniformsiv(GLuint, GLsizei, const GLuint*, GLenum,
 #define DMGRAPHICS_TEXTURE_FORMAT_LUMINANCE_ALPHA           (GL_RG)
 #else
 #define DMGRAPHICS_TEXTURE_FORMAT_LUMINANCE_ALPHA           (GL_LUMINANCE_ALPHA)
+#endif
 #endif
 #define DMGRAPHICS_TEXTURE_FORMAT_RGB                       (GL_RGB)
 #define DMGRAPHICS_TEXTURE_FORMAT_RGBA                      (GL_RGBA)
