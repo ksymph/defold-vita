@@ -253,19 +253,24 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
 - Initialize with `vglInitExtended` or `vglInitWithCustomThreshold`; set a RAM
   threshold that leaves room for Defold and game data.
 - Call `vglSetSemanticBindingMode(VGL_MODE_POSTPONED)`.
-- Set `vglSetShaderCachePath("ux0:data/<titleid>/shader_cache")` before init.
+- Set `vglSetShaderCachePath("ux0:data/Defold/shader_cache")` before init.
 - Vsync: use `vglWaitVblankStart(GL_TRUE)`. Swap with
   `vglSwapBuffers(GL_FALSE)`; the boolean is common-dialog state, not vsync.
 - Runtime shader compilation uses Sony's `libshacccg.suprx`. It must exist on the
   console; do not bundle it. Document it as a user prerequisite.
-- Shader compilation can be slow and sensitive to heap pressure. Cache compiled
-  shaders and prewarm built-ins during a loading screen.
+- Shader compilation can be slow and sensitive to heap pressure. The window
+  backend sets `vglSetShaderCachePath("ux0:data/Defold/shader_cache")` before
+  `vglInitExtended`. Prewarming the built-in 2D shaders during a loading screen
+  is still a Phase 4 task.
 
 ### Shaders
 
 - Defold's SM100 path emits GLSL ES 1.00, which vitaGL translates to Cg.
-- Add Vita to Bob's GLES shader adapter selection.
-- Prefer emitting only `LANGUAGE_GLES_SM100` for Vita; SM300 is not usable.
+- Bob maps Vita to the GLES adapter and emits only `LANGUAGE_GLES_SM100`;
+  SM300 is not usable.
+- `graphics_opengles` is built without `DM_HAVE_OPENGL_COMPUTE_SUPPORT`.
+  `graphics_opengl_defines.h` supplies the GLES3 constants/entry points that the
+  backend references but does not use on the 2D path.
 - Keep generated shader variants small and avoid dead helper functions with unused
   sampler parameters; they can trigger translator/compiler failures.
 - Watch for vitaGL translator differences such as `mod()` semantics. Patch
@@ -327,13 +332,16 @@ Use the LuaJITVita port rather than disabling JIT.
 - Add `OS_ID_VITA` to `graphics_ddf.proto`.
 - Add Vita to the GLES shader adapter mapping.
 - `VitaBundler` converts the engine ELF to `.velf`/`eboot.bin`, creates `param.sfo`
-  with `ATTRIBUTE2=12`, and packs the VPK.
-- The VPK must contain `eboot.bin`, `param.sfo`, LiveArea assets, `game.projectc`,
+  with `ATTRIBUTE2=12`, generates default LiveArea PNGs/template, and packs the
+  VPK. It requires the `VITASDK` tools on `PATH`/in `VITASDK`.
+- The VPK contains `eboot.bin`, `param.sfo`, LiveArea assets, `game.projectc`,
   `game.arci`, `game.arcd`, and `game.dmanifest`.
-- For v1, build the engine locally and let Bob find it. Do not add Defold-hosted
-  Vita artifact downloads or Extender support.
-- Add a Vita bundle command to `bundle.editor_script`; no install/launch integration
-  is required for the first version.
+- Engine discovery: `<binary-output>/armv7-vita/dmengine`, `DEFOLD_VITA_ENGINE`,
+  then Bob's local cache. There are no Defold-hosted Vita artifacts.
+- `--validate-only [--allow-unsupported]` runs `VitaCompatibility` without a
+  build. Bundle-time validation is the same gate.
+- The editor has a Vita bundle command; set `DEFOLD_VITA_ENGINE` in the editor
+  process for v1 because there is no editor-side engine download path.
 - Add a `vita` context to `template.appmanifest` and Vita entries to
   `app_manifest.clj` when editor support is added.
 

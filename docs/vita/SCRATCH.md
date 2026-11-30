@@ -8,11 +8,10 @@ short.
 
 ## Active work breakdown
 
-- Phase 1: done (build tooling, dlib, LuaJIT, headless engine, Vita3K boot).
-- Phase 2: window/input backend, finish graphics compatibility, audio device,
-  2D smoke scene.
-- Phase 3: shader adapter, texture profile, VitaBundler/VPK, validator, editor
-  command.
+- Phases 1–3: code-complete.
+- Manual validation: 2D smoke VPK on hardware (sprites, GUI, tilemap, particles,
+  font, sound, gamepad, touch), shader compilation, frame pacing.
+- Phase 4: performance/hardening only after the manual gate.
 
 ## Environment notes (local only)
 
@@ -20,8 +19,9 @@ short.
   has no system compiler or headers.
 - 32-bit host tools (LuaJIT generator) run through `qemu-i386` via
   `DEFOLD_LUAJIT_HOST_RUNNER`.
-- The headless engine and smoke project are validated in the extracted Vita3K
-  AppImage under `/tmp/AppDir`; no firmware is installed.
+- Vita3K is the extracted AppImage under `/tmp/AppDir`; no firmware is
+  installed, so rendering stops at `vglInitExtended`.
+- Set `DEFOLD_VITA_ENGINE` to the built `dmengine` for CLI/editor bundling.
 
 ## Experiments
 

@@ -148,3 +148,39 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
 - **Consequences:** Phase 1 can be built and booted independently. Phase 2
   removes the option from normal use; the headless target remains useful for
   tests and CI.
+
+## ADR-0013: Build VPKs locally with VitaSDK tools
+
+- **Date:** 2026-11-30
+- **Status:** accepted
+- **Context:** Defold does not host Vita engine artifacts, and v1 must not use
+  Extender. Bob still needs an ELF to turn into `eboot.bin`.
+- **Decision:** `VitaBundler` locates the engine from
+  `<binary-output>/armv7-vita/dmengine`, then `DEFOLD_VITA_ENGINE`, then Bob's
+  local artifact cache. It invokes `vita-elf-create`, `vita-make-fself`,
+  `vita-mksfoex`, and `vita-pack-vpk` from `VITASDK`.
+- **Consequences:** CLI and editor bundling work with a locally built engine.
+  There is no remote download path; users must build or provide the engine.
+
+## ADR-0014: Validation is a separate preflight
+
+- **Date:** 2026-11-30
+- **Status:** accepted
+- **Context:** Unsupported 3D, vector-font, LiveUpdate, and native-extension
+  content should fail with clear resource names before engine work.
+- **Decision:** `VitaCompatibility` runs at bundle time and through
+  `--validate-only`; `--allow-unsupported` downgrades findings for developers.
+  The editor keeps a thin bundle command and does not block properties.
+- **Consequences:** One authoritative gate for CLI and editor. Validation can
+  run without building the engine or touching hardware.
+
+## ADR-0015: Use stb_vorbis instead of tremor on Vita
+
+- **Date:** 2026-11-30
+- **Status:** accepted
+- **Context:** The prebuilt tremor package has no `armv7-vita` build, and the
+  engine already builds `decoder_stb_vorbis.cpp` for every platform.
+- **Decision:** Exclude the tremor decoder and its link dependency on Vita.
+  OGG playback uses stb_vorbis in v1.
+- **Consequences:** One fewer external package and no ARMv7 build of tremor.
+  Revisit tremor only if decode performance on hardware is insufficient.
