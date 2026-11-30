@@ -30,3 +30,8 @@ Install the VPK and launch it through VitaShell. Rendering requires a console wi
 Expected behavior: the sprite and tilemap appear, the GUI text is readable,
 particles emit, a short sound plays on start, and the script prints touch and
 gamepad events to the debug console.
+
+The project sets `project.write_log_file = 2`, so the engine writes
+`ux0:data/Defold/log.txt`. The window backend also writes
+`ux0:data/Defold/boot.log` before and after vitaGL initialization, which is the
+first file to check if the splash screen does not go away.
