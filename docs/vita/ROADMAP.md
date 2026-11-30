@@ -35,30 +35,34 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   steady-state numbers are unchanged. Run 8 links a cache-enabled vitaGL built
   by `scripts/vita/build_vitagl.sh`, but its added vertex-layout cache rendered
   a black scene with only the GUI text. Run 9 matches the packaged vitaGL's
-  `NO_DEBUG=1` and enables only the shader cache. The install, LiveArea, root
-  shader/resource packaging, shader compilation, gamepad map, and font glyph
-  upload problems are fixed. Font glyph uploads use GL_LUMINANCE because
-  vitaGL's GL_RED path dereferences a null conversion callback, and unpack
-  alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** confirm run 9 renders the full scene and plays sound,
-  verify warm-cache boots, confirm the compressed-texture path actually selects
-  a compressed format, measure release pacing and the idle heap drift, validate
-  editor bundling and `--validate-only`, check motion input and audio latency,
-  and run the LuaJIT benchmark.
+  `NO_DEBUG=1` and enables only the shader cache. The original smoke scene was
+  invisible by construction: black clear color, a black sprite atlas, and
+  tilemap tile index 0 (empty). Run 10 uses a bright checkerboard atlas, tile 1
+  in a 2x2 block, a dark blue clear color, and a one-second tone. The install,
+  LiveArea, root shader/resource packaging, shader compilation, gamepad map, and
+  font glyph upload problems are fixed. Font glyph uploads use GL_LUMINANCE
+  because vitaGL's GL_RED path dereferences a null conversion callback, and
+  unpack alignment is left at 4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
+- **Remaining for v0.1:** confirm run 10 renders the colored sprite, tilemap,
+  particles, and tone, verify warm-cache boots, confirm the compressed-texture
+  path actually selects a compressed format, measure release pacing and the idle
+  heap drift, validate editor bundling and `--validate-only`, check motion input
+  and audio latency, and run the LuaJIT benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run9/vita-9-bundle.vpk` and verify the full
-     scene and audio. Check `boot.log` for `shader cache files 0`, then relaunch
-     and compare `First presented frame` and the scene-load stall.
-  2. If run 9 is still black, reinstall run 6 as the control; keep the packaged
-     vitaGL build so only one variable changes per run.
-  3. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
+  1. Install `vita-build-appimage/run10/vita-10-bundle.vpk` and report what is
+     visible. Expect a dark blue background, a bright sprite, a 2x2 tilemap
+     block, the GUI text, and particles.
+  2. Send `log.txt` and `boot.log`. The script logs the logical and window sizes;
+     run 10 should also be a warm-cache launch because run 9 populated
+     `shader_cache_v1`.
+  3. If colors appear but particles or audio do not, treat those as separate
+     defects.
+  4. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
      one-time format log if the profile falls back to RGBA.
-  4. Build and measure a release bundle.
-  5. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
-     set.
-  6. Sweep two or three small real 2D projects; record gaps as blockers.
+  5. Build and measure a release bundle, validate editor bundling, sweep real
+     2D projects, then start Phase 4.
 
 Update this section whenever the current phase or next actions change.
 

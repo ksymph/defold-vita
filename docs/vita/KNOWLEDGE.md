@@ -306,6 +306,10 @@ open; reporting begins after the first presented frame.
 - Run 8 enabled both the shader cache and `HAVE_VERTEX_LAYOUT_CACHE` without
   `NO_DEBUG=1`, and rendered only the GUI text on a black screen. Run 9 matches
   the package's `NO_DEBUG=1` and enables only the shader cache.
+- The original smoke scene was invisible by construction: the clear color was
+  black, the sprite atlas was a black shape, and the tilemap used tile index 0
+  (empty). Run 10 uses a bright checkerboard atlas, tile 1 in a 2x2 block, and a
+  dark blue clear color. Do not use this scene to judge rendering until run 10.
 - Free user memory is about 94 MiB after startup. `mallinfo` heap use drifts
   upward while free system memory stays flat; a 1 s report interval (run 7) did
   not increase the rate, so it is not report/log overhead. Track a longer idle

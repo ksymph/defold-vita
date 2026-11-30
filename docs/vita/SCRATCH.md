@@ -9,10 +9,9 @@ short.
 ## Active work breakdown
 
 - Phases 1–3: code-complete; the 2D smoke scene ran at 60 fps on hardware
-  (run 6/7, debug). Run 8's shader-cache build added a vertex-layout cache and
-  rendered only GUI text; run 9 keeps the package's `NO_DEBUG=1` and enables
-  only the shader cache.
-- v0.1 close-out: run-9 render/audio check, warm-cache test, compressed-texture
+  (run 6/7, debug). The original scene was invisible by construction (black
+  clear color, black atlas, empty tile), so run 10 uses a colored scene.
+- v0.1 close-out: run-10 visual/audio check, warm-cache test, compressed-texture
   format check, release measurement, heap-drift follow-up, editor bundling,
   motion/audio, and a few real 2D projects.
 - Phase 4: performance/hardening only after those measurements exist.

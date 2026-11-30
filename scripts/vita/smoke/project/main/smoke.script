@@ -5,6 +5,8 @@ end
 function init(self)
   msg.post(".", "acquire_input_focus")
   print("Vita smoke: init")
+  print("Vita smoke: render " .. tostring(render.get_width()) .. "x" .. tostring(render.get_height()) ..
+        " window " .. tostring(render.get_window_width()) .. "x" .. tostring(render.get_window_height()))
   beep()
 end
 
