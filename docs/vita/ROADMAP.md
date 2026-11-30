@@ -31,11 +31,14 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   front touch, and shader caching. The scene holds 59.9–60.1 fps (avg 16.68 ms,
   p99 16.84 ms, no drops) with 4 draw calls and about 94 MiB free. The
   cache-enabled vitaGL holds 12 shader files, cuts the warm first frame to
-  4.7 s, and removes the 12.3 s scene-load stall. Install, LiveArea, root
-  shader/resource packaging, gamepad mapping, and font glyph uploads are fixed;
-  font glyphs use GL_LUMINANCE because vitaGL's GL_RED path dereferences a null
-  conversion callback, and unpack alignment is left at 4 because vitaGL rejects
-  `GL_UNPACK_ALIGNMENT`.
+  4.7 s, and removes the 12.3 s scene-load stall. The compressed-texture path
+  now initializes BasisU on the main thread before resource jobs, and the
+  transcoder is built with PVRTC1 support; run 14 crashed because the main and
+  worker threads raced on the function-local static guard. Install, LiveArea,
+  root shader/resource packaging, gamepad mapping, and font glyph uploads are
+  fixed; font glyphs use GL_LUMINANCE because vitaGL's GL_RED path dereferences
+  a null conversion callback, and unpack alignment is left at 4 because vitaGL
+  rejects `GL_UNPACK_ALIGNMENT`.
 - **Remaining for v0.1:** verify the compressed-texture path selects PVRTC/ETC1
   on hardware, measure release pacing and profile the 4.7 s startup, validate
   editor bundling and `--validate-only`, sweep two or three real 2D projects,
@@ -43,8 +46,9 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run14/vita-14-bundle.vpk` (`--tc`) and verify
-     the `Transcoding:` log reports PVRTC/ETC1 and the scene still renders.
+  1. Install `vita-build-appimage/run15/vita-15-bundle.vpk` (`--tc`) and verify
+     the scene renders, the `Transcoding:` log reports PVRTC/ETC1, and the app
+     no longer crashes during texture load.
   2. Build a release variant and record startup and pacing; add stage timestamps
      to `boot.log` to break down the remaining 4.7 s first-frame time.
   3. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
@@ -98,7 +102,9 @@ Update this section whenever the current phase or next actions change.
 - [x] Exercise `--tc` compressed builds on hardware (run 7).
 - [x] Fix texture-profile filtering so `OS_ID_GENERIC` is a fallback and the
   Vita entry wins (Bob unit test).
-- [ ] Verify the runtime selects PVRTC/ETC1 instead of the RGBA fallback (run 14).
+- [x] Initialize BasisU on the main thread and enable `BASISD_SUPPORT_PVRTC1`
+  for the runtime transcoder.
+- [ ] Verify the runtime selects PVRTC/ETC1 instead of the RGBA fallback (run 15).
 - [x] Validate built-in 2D shaders through vitaGL's GLSL translator (smoke run 5,
   hardware).
 - [x] Add shader cache wiring (`vglSetShaderCachePath`); prewarm policy remains manual.

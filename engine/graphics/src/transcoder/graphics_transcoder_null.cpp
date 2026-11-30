@@ -22,6 +22,10 @@ namespace dmGraphics
         return false;
     }
 
+    void TranscoderInitialize()
+    {
+    }
+
     bool Transcode(const char* path, TextureImage::Image* image, uint8_t image_count, uint8_t* image_bytes, TextureFormat format, uint8_t** images, uint32_t* sizes, uint32_t* num_transcoded_mips)
     {
         (void)path;

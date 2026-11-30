@@ -306,10 +306,18 @@ namespace dmGraphics
         return true;
     }
 
-    static bool InitializeBasisU()
+    static bool g_BasisUInitialized = false;
+
+    void TranscoderInitialize()
     {
+        // Call this once from the main thread before resource loading. Texture
+        // transcoding also runs on resource job threads, and a function-local
+        // static here makes the Vita C++ runtime throw __recursive_init_error
+        // when two threads reach it at the same time.
+        if (g_BasisUInitialized)
+            return;
         basist::basisu_transcoder_init();
-        return true;
+        g_BasisUInitialized = true;
     }
 
     bool Transcode(const char* path, dmGraphics::TextureImage::Image* image, uint8_t image_count, uint8_t* image_bytes, dmGraphics::TextureFormat format,
@@ -319,9 +327,7 @@ namespace dmGraphics
 
         assert(image_count > 0);
 
-        // Function-local static initialization waits until the transcoder tables are ready.
-        static const bool initialized = InitializeBasisU();
-        (void)initialized;
+        TranscoderInitialize();
 
         basist::transcoder_texture_format transcoder_format;
         if (!TextureFormatToBasisFormat(format, transcoder_format))

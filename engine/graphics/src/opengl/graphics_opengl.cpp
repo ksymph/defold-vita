@@ -1403,6 +1403,10 @@ static void LogFrameBufferError(GLenum status)
         assert(_context);
         OpenGLContext* context = (OpenGLContext*) _context;
 
+        // BasisU table initialization must happen before resource job threads
+        // can transcode textures. Initialize it here on the main thread.
+        TranscoderInitialize();
+
 #if defined (_WIN32)
     #define GET_PROC_ADDRESS_OPTIONAL(function, name, type) \
         function = (type)wglGetProcAddress(name);\

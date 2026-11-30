@@ -338,7 +338,13 @@ open; reporting begins after the first presented frame.
   entry and the loader picks it, so `--tc` has no runtime effect.
 - With the Vita entry selected, Bob emits UASTC RGBA/RGB alternatives and the
   runtime transcodes them to PVRTC4/ETC1. The existing `Transcoding:` log line
-  prints the chosen graphics format.
+  prints the chosen graphics format. `basis_transcoder` must be built with
+  `BASISD_SUPPORT_PVRTC1=1`; the previous build disabled it.
+- Initialize the BasisU tables eagerly from `OpenGLInitialize` on the main
+  thread (`dmGraphics::TranscoderInitialize`). Texture transcoding also runs on
+  resource job threads; a function-local static guard makes the Vita C++ runtime
+  throw `__gnu_cxx::__recursive_init_error` when two threads reach it at once
+  (run 14). Avoid function-local statics on worker-thread paths.
 - Prefer square power-of-two atlases. PVRTC1 is not suitable for every non-square
   texture; uncompressed RGBA costs VRAM.
 - Keep textures ≤2048 where possible; the GPU can do larger, but memory and
@@ -468,6 +474,7 @@ pre-bundle validation command is the intended v1 design.
 | `argv[0]` assumptions | Resource paths wrong | Override `GetResourcesPath`/`GetApplicationPath` |
 | No stdout | No logs during bring-up | `sceClibPrintf` and file logging |
 | VitaSDK vitaGL without shader cache | `vglSetShaderCachePath` is a no-op; every launch recompiles shaders (5.9 s + 12.3 s stall) | Run `scripts/vita/build_vitagl.sh`; `sdk_vita.cmake` warns when the symbol is missing |
+| Concurrent first texture transcode | Abort with `__gnu_cxx::__recursive_init_error` in `dmGraphics::Transcode`; resource job and main threads race on the function-local static | Initialize BasisU eagerly from `OpenGLInitialize` (`dmGraphics::TranscoderInitialize`); avoid function-local statics on worker paths |
 | `render.*` in a game script | "You can only access render.* functions ... from a render script instance" and the rest of `init` is skipped | Keep render APIs in `.render_script`; use `sys.get_config_*` or `window.*` elsewhere |
 | ParticleFX play from `init` | Component has not been created yet; the play message is lost and no particle instance exists | Post from the first `update` frame, after all components exist |
 | ParticleFX message name | `msg.post("#id", "play_particlefx")` is silently dropped; the DDF name is `play_particle_fx` | Use `particlefx.play("#id")` or the exact `play_particle_fx` message id |
