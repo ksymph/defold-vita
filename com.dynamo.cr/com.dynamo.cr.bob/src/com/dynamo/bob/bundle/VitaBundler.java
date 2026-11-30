@@ -15,8 +15,9 @@
 package com.dynamo.bob.bundle;
 
 import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.IndexColorModel;
+import java.awt.image.WritableRaster;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -83,13 +84,29 @@ public class VitaBundler implements IBundler {
 
     private static void writePng(File file, int width, int height, Color color) throws IOException {
         file.getParentFile().mkdirs();
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D graphics = image.createGraphics();
-        try {
-            graphics.setColor(color);
-            graphics.fillRect(0, 0, width, height);
-        } finally {
-            graphics.dispose();
+
+        // VitaShell/SceShell rejects 32-bit LiveArea PNGs with 0x8010113D.
+        // Write an 8-bit indexed, non-interlaced PNG instead.
+        byte[] r = new byte[256];
+        byte[] g = new byte[256];
+        byte[] b = new byte[256];
+        // Use a non-grayscale palette so ImageIO writes a true indexed PNG
+        // (color type 3) rather than an 8-bit grayscale PNG.
+        for (int i = 0; i < 256; ++i) {
+            r[i] = (byte)i;
+            g[i] = (byte)((i * 3) & 0xff);
+            b[i] = (byte)((i * 7) & 0xff);
+        }
+        IndexColorModel model = new IndexColorModel(8, 256, r, g, b);
+        BufferedImage image = new BufferedImage(width, height,
+                BufferedImage.TYPE_BYTE_INDEXED, model);
+        int shade = (color.getRed() * 30 + color.getGreen() * 59 + color.getBlue() * 11) / 100;
+        shade = Math.max(16, Math.min(239, shade));
+        WritableRaster raster = image.getRaster();
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                raster.setSample(x, y, 0, shade);
+            }
         }
         ImageIO.write(image, "png", file);
     }
@@ -98,11 +115,11 @@ public class VitaBundler implements IBundler {
         File livearea = new File(appDir, "sce_sys/livearea/contents");
         livearea.mkdirs();
         writePng(new File(appDir, "sce_sys/icon0.png"), 128, 128, new Color(0x2b, 0x4a, 0x6f));
-        writePng(new File(livearea, "bg.png"), 960, 544, new Color(0x18, 0x22, 0x33));
+        writePng(new File(livearea, "bg0.png"), 840, 500, new Color(0x18, 0x22, 0x33));
         writePng(new File(livearea, "startup.png"), 280, 158, new Color(0x2b, 0x4a, 0x6f));
         String xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
                 + "<livearea style=\"a1\" format-ver=\"01.00\" content-rev=\"1\">\n"
-                + "  <livearea-background><image>bg.png</image></livearea-background>\n"
+                + "  <livearea-background><image>bg0.png</image></livearea-background>\n"
                 + "  <gate><startup-image>startup.png</startup-image></gate>\n"
                 + "</livearea>\n";
         Files.write(new File(livearea, "template.xml").toPath(), xml.getBytes(StandardCharsets.UTF_8));

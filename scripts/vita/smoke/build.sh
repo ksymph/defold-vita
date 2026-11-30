@@ -55,7 +55,7 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -a "$WORK/build/default/." "$STAGE/"
 rm -rf "$STAGE/_BobBuildState_" "$STAGE/digest_cache" "$STAGE/game.graph.json" \
-       "$STAGE"/*.shbundlec "$STAGE"/*.spc
+       "$STAGE/build_input_data.json"
 
 "$VITASDK/bin/vita-elf-create" "$ENGINE" "$STAGE/dmengine.velf"
 "$VITASDK/bin/vita-make-fself" -s "$STAGE/dmengine.velf" "$STAGE/eboot.bin"
@@ -63,13 +63,18 @@ rm -rf "$STAGE/_BobBuildState_" "$STAGE/digest_cache" "$STAGE/game.graph.json" \
     "Defold Vita 2D Smoke" "$STAGE/param.sfo"
 
 cd "$STAGE"
-"$VITASDK/bin/vita-pack-vpk" \
-    -s param.sfo \
-    -b eboot.bin \
-    -a game.projectc=game.projectc \
-    -a main=main \
-    -a builtins=builtins \
-    -a input=input \
-    "$OUTPUT"
+
+# Include every compiled top-level resource (shader_*.spc, _generated_*.sprite,
+# game.projectc, and the resource folders). The engine resolves them from app0:/.
+PACK_ARGS=(-s param.sfo -b eboot.bin)
+for entry in *; do
+    case "$entry" in
+        _BobBuildState_|digest_cache|game.graph.json|build_input_data.json|dmengine|dmengine.velf|eboot.bin|param.sfo|sce_sys|*.vpk)
+            continue
+            ;;
+    esac
+    PACK_ARGS+=(-a "$entry=$entry")
+done
+"$VITASDK/bin/vita-pack-vpk" "${PACK_ARGS[@]}" "$OUTPUT"
 
 echo "Wrote $OUTPUT"

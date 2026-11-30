@@ -405,6 +405,8 @@ pre-bundle validation command is the intended v1 design.
 | vitaGL version drift | Compiles but renders nothing | Pin the commit; verify include/lib paths |
 | `vglSwapBuffers` boolean misuse | Wrong dialog/vsync behavior | Boolean is common-dialog state; use `vglWaitVblankStart` for vsync |
 | `vglInitExtended` return misuse | Splash spins forever, engine reports window-open failure | It returns the resolution-fallback flag, not success; `GL_FALSE` is normal success |
+| 32-bit LiveArea PNGs | VPK install fails with `0x8010113D` | Write 8-bit indexed, non-interlaced PNGs at the required sizes (`icon0` 128x128, `bg0` 840x500, `startup` 280x158) |
+| Manual VPK omits root resources | Materials/particles fail to load; game object instantiation fails | Include top-level `shader_*.spc`, `_generated_*.spritec`, and all compiled root files, or use `VitaBundler` |
 | No early hardware logs | Splash hang with no diagnostics | Window backend appends to `ux0:data/Defold/boot.log` before/after vitaGL init |
 | GL calls from worker threads | Random crashes/glitches | Disable Defold's auxiliary GL context; keep GL on the init thread |
 | GLES2 has no UBOs | 3D lighting/PBR fail or draw nothing | Block 3D in v1; do not emulate UBOs |
