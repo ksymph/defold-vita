@@ -404,6 +404,8 @@ pre-bundle validation command is the intended v1 design.
 | --- | --- | --- |
 | vitaGL version drift | Compiles but renders nothing | Pin the commit; verify include/lib paths |
 | `vglSwapBuffers` boolean misuse | Wrong dialog/vsync behavior | Boolean is common-dialog state; use `vglWaitVblankStart` for vsync |
+| `vglInitExtended` return misuse | Splash spins forever, engine reports window-open failure | It returns the resolution-fallback flag, not success; `GL_FALSE` is normal success |
+| No early hardware logs | Splash hang with no diagnostics | Window backend appends to `ux0:data/Defold/boot.log` before/after vitaGL init |
 | GL calls from worker threads | Random crashes/glitches | Disable Defold's auxiliary GL context; keep GL on the init thread |
 | GLES2 has no UBOs | 3D lighting/PBR fail or draw nothing | Block 3D in v1; do not emulate UBOs |
 | Float textures unavailable | Skinned models/vector fonts fail | Block models and vector fonts |

@@ -19,6 +19,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdarg.h>
 #include <math.h>
 #include <sys/stat.h>
 
@@ -26,6 +27,9 @@
 #include <psp2/touch.h>
 #include <psp2/motion.h>
 #include <psp2/power.h>
+#include <psp2/io/fcntl.h>
+#include <psp2/kernel/clib.h>
+#include <psp2/io/stat.h>
 #include <vitaGL.h>
 
 #include <dlib/array.h>
@@ -40,6 +44,29 @@
 
 #define VITA_GAMEPAD_GUID "56544100000000000000000000000000"
 #define VITA_GAMEPAD_NAME "PS Vita Controller"
+
+// Hardware bring-up logging must not depend on engine config or the log system.
+// It is safe to leave in release builds: failures are ignored.
+static void VitaBootLog(const char* format, ...)
+{
+    char buffer[512];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+
+    sceIoMkdir("ux0:data", 0777);
+    sceIoMkdir("ux0:data/Defold", 0777);
+    SceUID fd = sceIoOpen("ux0:data/Defold/boot.log",
+        SCE_O_WRONLY | SCE_O_CREAT | SCE_O_APPEND, 0777);
+    if (fd >= 0)
+    {
+        sceIoWrite(fd, buffer, strlen(buffer));
+        sceIoWrite(fd, "\n", 1);
+        sceIoClose(fd);
+    }
+    sceClibPrintf("VITA-BOOT: %s\n", buffer);
+}
 
 struct VitaTouch
 {
@@ -243,16 +270,20 @@ namespace dmPlatform
         window->m_WindowHeight = params.m_Height ? params.m_Height : VITA_HEIGHT;
         window->m_SwapInterval = 1;
 
+        VitaBootLog("OpenWindow start %ux%u", window->m_WindowWidth, window->m_WindowHeight);
         EnsureDirectory("ux0:data/Defold/shader_cache");
+        VitaBootLog("shader cache directory ready");
         vglSetShaderCachePath("ux0:data/Defold/shader_cache");
+        VitaBootLog("shader cache path set");
         vglSetSemanticBindingMode(VGL_MODE_POSTPONED);
+        VitaBootLog("calling vglInitExtended");
 
-        if (!vglInitExtended(0x800000, window->m_WindowWidth, window->m_WindowHeight,
-                             0x6000000, SCE_GXM_MULTISAMPLE_NONE))
-        {
-            dmLogError("vitaGL initialization failed (libshacccg.suprx is required)");
-            return WINDOW_RESULT_WINDOW_OPEN_ERROR;
-        }
+        // vitaGL returns its "resolution fallback" flag here, not a success
+        // flag: GL_FALSE is the normal successful result. Do not treat it as
+        // failure or the splash thread is left spinning with no graphics context.
+        GLboolean init_result = vglInitExtended(0x800000, window->m_WindowWidth,
+            window->m_WindowHeight, 0x6000000, SCE_GXM_MULTISAMPLE_NONE);
+        VitaBootLog("vglInitExtended returned %d", (int)init_result);
         window->m_InitializedVitaGL = 1;
         window->m_WindowOpened = 1;
         window->m_PadValid = false;
@@ -261,11 +292,13 @@ namespace dmPlatform
 
         sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
         sceTouchSetSamplingState(SCE_TOUCH_PORT_FRONT, SCE_TOUCH_SAMPLING_STATE_START);
+        VitaBootLog("OpenWindow done");
         return WINDOW_RESULT_OK;
     }
 
     void CloseWindow(HWindow window)
     {
+        VitaBootLog("CloseWindow");
         window->m_InitializedVitaGL = 0;
         window->m_WindowOpened = 0;
         window->m_WindowWidth = 0;
@@ -498,6 +531,12 @@ namespace dmPlatform
 
     void SwapBuffers(HWindow window)
     {
+        static bool logged_first_swap = false;
+        if (!logged_first_swap)
+        {
+            VitaBootLog("first SwapBuffers");
+            logged_first_swap = true;
+        }
         if (window->m_SwapInterval)
             vglWaitVblankStart(GL_TRUE);
         vglSwapBuffers(GL_FALSE);
