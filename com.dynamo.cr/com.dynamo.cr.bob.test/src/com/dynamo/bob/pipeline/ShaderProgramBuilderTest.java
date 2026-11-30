@@ -806,6 +806,7 @@ public class ShaderProgramBuilderTest extends AbstractProtoBuilderTest {
             { Platform.Arm64Android,   new ShaderDesc.Language[] { ShaderDesc.Language.LANGUAGE_GLES_SM300, ShaderDesc.Language.LANGUAGE_GLES_SM100, ShaderDesc.Language.LANGUAGE_SPIRV } },
             { Platform.WasmWeb,        new ShaderDesc.Language[] { ShaderDesc.Language.LANGUAGE_GLES_SM300, ShaderDesc.Language.LANGUAGE_GLES_SM100 } },
             { Platform.WasmPthreadWeb, new ShaderDesc.Language[] { ShaderDesc.Language.LANGUAGE_GLES_SM300, ShaderDesc.Language.LANGUAGE_GLES_SM100 } },
+            { Platform.Armv7Vita,      new ShaderDesc.Language[] { ShaderDesc.Language.LANGUAGE_GLES_SM100 } },
         };
 
         for (Object[] platformLanguage : platformLanguages) {
@@ -1143,6 +1144,16 @@ public class ShaderProgramBuilderTest extends AbstractProtoBuilderTest {
             buildShaderForPlatform(Platform.Armv7Android.getPair(), Platform.Armv7Android.getPair(), "exclude_gles100_android"),
             ShaderDesc.Language.LANGUAGE_GLES_SM300,
             ShaderDesc.Language.LANGUAGE_SPIRV);
+    }
+
+    // Vita is GLES2-only; the default "exclude GLES 2.0" project setting must
+    // not remove the only shader language vitaGL can consume.
+    @Test
+    public void testVitaAlwaysIncludesGlesSm100() throws Exception {
+        getProject().getProjectProperties().putBooleanValue("shader", "exclude_gles_sm100", true);
+        checkOnlyExpectedLanguages(
+            buildShaderForPlatform(Platform.Armv7Vita.getPair(), Platform.Armv7Vita.getPair(), "exclude_gles100_vita"),
+            ShaderDesc.Language.LANGUAGE_GLES_SM100);
     }
 
     // Debug GLSL output still honors the project setting that excludes GLES 2 shaders.

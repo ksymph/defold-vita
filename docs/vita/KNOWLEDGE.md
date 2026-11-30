@@ -279,6 +279,8 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
 - Defold's SM100 path emits GLSL ES 1.00, which vitaGL translates to Cg.
 - Bob maps Vita to the GLES adapter and emits only `LANGUAGE_GLES_SM100`;
   SM300 is not usable.
+- `shader.exclude_gles_sm100` defaults to 1 for new projects. Bob must ignore it
+  for Vita, otherwise the shader desc is empty and every material fails to load.
 - `graphics_opengles` is built without `DM_HAVE_OPENGL_COMPUTE_SUPPORT`.
   `graphics_opengl_defines.h` supplies the GLES3 constants/entry points that the
   backend references but does not use on the 2D path.
@@ -407,6 +409,7 @@ pre-bundle validation command is the intended v1 design.
 | `vglInitExtended` return misuse | Splash spins forever, engine reports window-open failure | It returns the resolution-fallback flag, not success; `GL_FALSE` is normal success |
 | 32-bit LiveArea PNGs | VPK install fails with `0x8010113D` | Write 8-bit indexed, non-interlaced PNGs at the required sizes (`icon0` 128x128, `bg0` 840x500, `startup` 280x158) |
 | Manual VPK omits root resources | Materials/particles fail to load; game object instantiation fails | Include top-level `shader_*.spc`, `_generated_*.spritec`, and all compiled root files, or use `VitaBundler` |
+| `exclude_gles_sm100` default | `.spc` has no shader entries; `Unable to get a valid shader from a ShaderDesc` | Bob forces `LANGUAGE_GLES_SM100` for `OS_ID_VITA` regardless of the project setting |
 | No early hardware logs | Splash hang with no diagnostics | Window backend appends to `ux0:data/Defold/boot.log` before/after vitaGL init |
 | GL calls from worker threads | Random crashes/glitches | Disable Defold's auxiliary GL context; keep GL on the init thread |
 | GLES2 has no UBOs | 3D lighting/PBR fail or draw nothing | Block 3D in v1; do not emulate UBOs |

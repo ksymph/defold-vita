@@ -175,7 +175,9 @@ public class ShaderCompilers {
             if (!platform.matchesOS(OS.OS_ID_VITA)) {
                 shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM300);
             }
-            if (!compileOptions.excludeGlesSm100) {
+            // Vita is GLES2-only, so the project-wide "exclude GLES 2.0" default
+            // must not strip the only shader language the backend can consume.
+            if (platform.matchesOS(OS.OS_ID_VITA) || !compileOptions.excludeGlesSm100) {
                 shaderLanguages.add(ShaderDesc.Language.LANGUAGE_GLES_SM100);
             }
         }
