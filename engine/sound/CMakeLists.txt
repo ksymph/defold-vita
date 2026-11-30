@@ -44,6 +44,8 @@ elseif(TARGET_PLATFORM MATCHES "nx64")
   list(APPEND SOUND_SOURCES "${SOUND_SRC_DIR}/devices/device_nx64.cpp")
 elseif(TARGET_PLATFORM MATCHES "^(x86_64-ps4|x86_64-ps5)$")
   list(APPEND SOUND_SOURCES "${SOUND_SRC_DIR}/devices/device_ps4.cpp")
+elseif(TARGET_PLATFORM STREQUAL "armv7-vita")
+  list(APPEND SOUND_SOURCES "${SOUND_SRC_DIR}/devices/device_vita.cpp")
 elseif(TARGET_PLATFORM_OS STREQUAL "win32" OR TARGET_PLATFORM STREQUAL "x86_64-xbone")
   list(APPEND SOUND_SOURCES "${SOUND_SRC_DIR}/devices/device_wasapi.cpp")
 elseif(TARGET_PLATFORM MATCHES "^(x86_64-macos|arm64-macos|arm64-ios|arm64_sim-ios)$")
@@ -55,7 +57,7 @@ endif()
 set(SOUND_DECODER_OGG_SOURCES
   "${SOUND_SRC_DIR}/decoders/decoder_stb_vorbis.cpp"
   "${SOUND_SRC_DIR}/stb_vorbis/stb_vorbis.c")
-if(NOT TARGET_PLATFORM MATCHES "^(arm64-nx64|x86_64-ps4|x86_64-ps5|x86_64-xbone)$")
+if(NOT TARGET_PLATFORM MATCHES "^(arm64-nx64|x86_64-ps4|x86_64-ps5|x86_64-xbone|armv7-vita)$")
   list(APPEND SOUND_DECODER_OGG_SOURCES "${SOUND_SRC_DIR}/decoders/decoder_tremolo.cpp")
 endif()
 

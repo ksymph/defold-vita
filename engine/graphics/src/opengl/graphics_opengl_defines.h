@@ -75,11 +75,62 @@
 #ifndef GL_ES_VERSION_2_0
 #define GL_ES_VERSION_2_0 1
 #endif
-// vitaGL is GLES2-class. 3D/array texture uploads are rejected by the build
-// validator; keep the call sites compilable as no-ops.
+// vitaGL is GLES2-class. Fill in the GLES3 constants and entry points that
+// Defold's GLES backend references but does not use on the 2D path.
+#ifndef GL_INVALID_FRAMEBUFFER_OPERATION
+#define GL_INVALID_FRAMEBUFFER_OPERATION 0x0506
+#endif
+#ifndef GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT
+#define GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT 0x8CD6
+#endif
+#ifndef GL_FRAMEBUFFER_UNSUPPORTED
+#define GL_FRAMEBUFFER_UNSUPPORTED 0x8CDD
+#endif
+#ifndef GL_TEXTURE_2D_ARRAY
+#define GL_TEXTURE_2D_ARRAY 0x8C1A
+#endif
+#ifndef GL_TEXTURE_3D
+#define GL_TEXTURE_3D 0x806F
+#endif
+#ifndef GL_DEPTH_STENCIL
+#define GL_DEPTH_STENCIL 0x84F9
+#endif
+#ifndef GL_UNSIGNED_INT_24_8
+#define GL_UNSIGNED_INT_24_8 0x84FA
+#endif
+#ifndef GL_TEXTURE16
+#define GL_TEXTURE16 0x84D0
+#define GL_TEXTURE17 0x84D1
+#define GL_TEXTURE18 0x84D2
+#define GL_TEXTURE19 0x84D3
+#define GL_TEXTURE20 0x84D4
+#define GL_TEXTURE21 0x84D5
+#define GL_TEXTURE22 0x84D6
+#define GL_TEXTURE23 0x84D7
+#define GL_TEXTURE24 0x84D8
+#define GL_TEXTURE25 0x84D9
+#define GL_TEXTURE26 0x84DA
+#define GL_TEXTURE27 0x84DB
+#define GL_TEXTURE28 0x84DC
+#define GL_TEXTURE29 0x84DD
+#define GL_TEXTURE30 0x84DE
+#define GL_TEXTURE31 0x84DF
+#endif
+// vitaGL has no compressed sub-image entry point. v1 does not update PVRTC/ETC1
+// textures in place, so make the call site a no-op instead of failing the build.
+static inline void glCompressedTexSubImage2D(GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLsizei, const void*)
+{
+}
+static inline void glGetActiveUniformBlockiv(GLuint, GLuint, GLenum, GLint*)
+{
+}
+static inline void glGetActiveUniformsiv(GLuint, GLsizei, const GLuint*, GLenum, GLint*)
+{
+}
 #define DMGRAPHICS_TEX_IMAGE_3D(...)            ((void)0)
 #define DMGRAPHICS_TEX_SUB_IMAGE_3D(...)        ((void)0)
 #define DMGRAPHICS_COMPRESSED_TEX_IMAGE_3D(...) ((void)0)
+#define DMGRAPHICS_COMPRESSED_TEX_SUB_IMAGE_3D(...) ((void)0)
 #else
 #error "Platform not supported."
 #endif

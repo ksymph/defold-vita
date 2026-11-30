@@ -135,7 +135,12 @@ foreach(_target IN LISTS BASISU_TARGETS)
   # select MSVC's debug STL while consumers still use the release CRT (/MT).
   target_compile_definitions(${_target} PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:NDEBUG>)
-  set_target_properties(${_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  if(TARGET_PLATFORM STREQUAL "armv7-vita")
+    # vita-elf-create does not accept the GOT relocations emitted for PIC.
+    set_target_properties(${_target} PROPERTIES POSITION_INDEPENDENT_CODE OFF)
+  else()
+    set_target_properties(${_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  endif()
   if(NOT MSVC)
     target_compile_options(${_target} PRIVATE -fno-strict-aliasing)
   endif()

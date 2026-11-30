@@ -1,0 +1,15 @@
+[project]
+title = Vita 2D Smoke
+
+[bootstrap]
+main_collection = /main/main.collectionc
+
+[display]
+width = 960
+height = 544
+
+[input]
+gamepads = /builtins/input/default.gamepads
+
+[graphics]
+texture_profiles = /builtins/graphics/default.texture_profiles

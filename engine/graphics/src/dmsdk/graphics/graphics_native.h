@@ -27,6 +27,12 @@
     #include <GLES/gl.h>
     #include <android/native_window.h>
     #include <android_native_app_glue.h>
+#elif defined(__vita__) || defined(DM_PLATFORM_VITA)
+    // vitaGL provides EGLContext/EGLSurface and the GL types.
+    #include <vitaGL.h>
+    typedef void* JavaVM;
+    typedef void* jobject;
+    typedef void* android_app;
 #else
     typedef void* EGLContext;
     typedef void* EGLSurface;

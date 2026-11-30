@@ -1,0 +1,25 @@
+local function beep()
+  sound.play("#sound")
+end
+
+function init(self)
+  msg.post(".", "acquire_input_focus")
+  print("Vita smoke: init")
+  beep()
+end
+
+function update(self, dt)
+end
+
+function on_input(self, action_id, action)
+  if action_id == hash("touch") and action.pressed then
+    print("Vita smoke: touch " .. tostring(action.x) .. "," .. tostring(action.y))
+  elseif action_id == hash("action") and action.pressed then
+    print("Vita smoke: gamepad action")
+    beep()
+  elseif action_id == hash("left") and action.pressed then
+    print("Vita smoke: left")
+  elseif action_id == hash("right") and action.pressed then
+    print("Vita smoke: right")
+  end
+end

@@ -1,0 +1,9 @@
+images {
+  image: "/main/smoke.png"
+}
+animations {
+  id: "smoke"
+  images {
+    image: "/main/smoke.png"
+  }
+}

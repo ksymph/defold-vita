@@ -9,10 +9,10 @@ set(DEFOLD_PLATFORM_VITA ON CACHE BOOL "Defold Vita platform" FORCE)
 # no desktop GL, and no PIC on the Vita.
 set(DEFOLD_VITA_HEADLESS OFF CACHE BOOL "Build the Vita engine without the 2D graphics backend (Phase 1)")
 if(DEFOLD_VITA_HEADLESS)
-  set(DEFOLD_PLATFORM_GRAPHICS_LIBS graphics_null CACHE STRING "Defold graphics libraries for Vita" FORCE)
+  set(DEFOLD_PLATFORM_GRAPHICS_LIBS graphics_null\;image\;graphics_transcoder_null CACHE STRING "Defold graphics libraries for Vita" FORCE)
   set(DEFOLD_PLATFORM_GRAPHICS_SYMBOLS GraphicsAdapterNull CACHE STRING "Defold graphics adapter symbols for Vita" FORCE)
 else()
-  set(DEFOLD_PLATFORM_GRAPHICS_LIBS graphics_opengles CACHE STRING "Defold graphics libraries for Vita" FORCE)
+  set(DEFOLD_PLATFORM_GRAPHICS_LIBS graphics_opengles\;image\;graphics_transcoder_basisu\;basis_transcoder CACHE STRING "Defold graphics libraries for Vita" FORCE)
   set(DEFOLD_PLATFORM_GRAPHICS_SYMBOLS GraphicsAdapterOpenGLES CACHE STRING "Defold graphics adapter symbols for Vita" FORCE)
 endif()
 set(DEFOLD_PLATFORM_SUPPORTS_COMPUTE OFF CACHE BOOL "Vita has no compute support" FORCE)
@@ -29,13 +29,14 @@ target_compile_definitions(defold_sdk INTERFACE
     _GNU_SOURCE
     DM_HOSTFS=\"\")
 
-# v1 has no native window. Headless and input use platform_null; the 2D
-# runtime replaces this with platform_window_vita.cpp through
-# DEFOLD_PLATFORM_WINDOW_SOURCES.
-set(DEFOLD_PLATFORM_WINDOW_LIBRARY platform_null CACHE STRING "Vita window library" FORCE)
-# Until the 2D runtime lands, the platform target uses the null window backend
-# so headless builds do not pull in desktop GL or the native SDL sources.
-set(DEFOLD_PLATFORM_WINDOW_SOURCES "${DEFOLD_HOME}/engine/platform/src/platform_window_null.cpp" CACHE STRING "Vita window sources" FORCE)
+# Headless builds use the null window; the 2D runtime uses the Vita backend.
+if(DEFOLD_VITA_HEADLESS)
+  set(DEFOLD_PLATFORM_WINDOW_LIBRARY platform_null CACHE STRING "Vita window library" FORCE)
+  set(DEFOLD_PLATFORM_WINDOW_SOURCES "${DEFOLD_HOME}/engine/platform/src/platform_window_null.cpp" CACHE STRING "Vita window sources" FORCE)
+else()
+  set(DEFOLD_PLATFORM_WINDOW_LIBRARY platform CACHE STRING "Vita window library" FORCE)
+  set(DEFOLD_PLATFORM_WINDOW_SOURCES "${DEFOLD_HOME}/engine/platform/src/platform_window_vita.cpp" CACHE STRING "Vita window sources" FORCE)
+endif()
 
 target_compile_options(defold_sdk INTERFACE
     -march=armv7-a
@@ -43,6 +44,7 @@ target_compile_options(defold_sdk INTERFACE
     -mfloat-abi=hard
     -mtune=cortex-a9
     -fno-short-enums
+    -fno-pie
     -Wno-error=format-zero-length
     -fno-strict-aliasing
     -ffunction-sections
@@ -52,6 +54,7 @@ target_compile_options(defold_sdk INTERFACE
 # in addition to the flags set by vita.toolchain.cmake.
 target_link_options(defold_sdk INTERFACE
     -fno-short-enums
+    -no-pie
     -Wl,--no-enum-size-warning
     -Wl,-q
     -Wl,--gc-sections)
@@ -78,8 +81,24 @@ set(DEFOLD_PLATFORM_SYSTEM_LIBS
     m
     CACHE STRING "Vita system stub libraries" FORCE)
 
-# Link the common system stubs for every target. Graphics-specific libraries
-# (vitaGL, SceGxm, shader compiler) are added by the 2D runtime.
+if(NOT DEFOLD_VITA_HEADLESS)
+  # vitaGL and the GXM/shader-compiler libraries belong to the 2D runtime.
+  list(APPEND DEFOLD_PLATFORM_SYSTEM_LIBS
+    vitaGL
+    vitashark
+    SceShaccCgExt
+    SceShaccCg_stub
+    SceGxm_stub
+    SceCommonDialog_stub
+    SceAppMgr_stub
+    SceAppUtil_stub
+    SceKernelDmacMgr_stub
+    SceDisplay_stub
+    z
+    mathneon)
+  set(DEFOLD_PLATFORM_SYSTEM_LIBS ${DEFOLD_PLATFORM_SYSTEM_LIBS} CACHE STRING "Vita system stub libraries" FORCE)
+endif()
+
 target_link_libraries(defold_sdk INTERFACE ${DEFOLD_PLATFORM_SYSTEM_LIBS})
 
 # vitaGL is linked by the graphics backend, not by every target.

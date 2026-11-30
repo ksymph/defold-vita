@@ -1,0 +1,11 @@
+image: "/main/smoke.png"
+tile_width: 8
+tile_height: 8
+tile_margin: 0
+tile_spacing: 0
+material_tag: "tile"
+animations {
+  id: "smoke"
+  start_tile: 1
+  end_tile: 1
+}
