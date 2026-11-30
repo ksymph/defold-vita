@@ -205,11 +205,20 @@ public class VitaBundler implements IBundler {
                 addIfExists(appDir, packArgs, name);
             }
         } else {
-            addIfExists(appDir, packArgs, "game.projectc");
-            // The resource tree is added below as one directory.
-            if (new File(appDir, "game.projectc").exists()) {
-                for (String entry : new String[] { "main", "builtins", "input" }) {
-                    addIfExists(appDir, packArgs, entry);
+            // No archive: package the compiled resource tree directly. Skip
+            // build metadata and the intermediate Vita files.
+            File[] entries = appDir.listFiles();
+            if (entries != null) {
+                for (File entry : entries) {
+                    String name = entry.getName();
+                    if (name.equals("sce_sys") || name.equals("param.sfo") || name.equals("eboot.bin")
+                            || name.equals("dmengine") || name.equals("dmengine.velf")
+                            || name.equals("_BobBuildState_") || name.equals("digest_cache")
+                            || name.equals("game.graph.json") || name.endsWith(".spc")
+                            || name.endsWith(".shbundlec") || name.endsWith(".vpk")) {
+                        continue;
+                    }
+                    addIfExists(appDir, packArgs, name);
                 }
             }
         }
