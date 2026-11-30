@@ -86,6 +86,17 @@ Required tools, all present in the pinned channel:
 `arm-vita-eabi-gcc`, `arm-vita-eabi-g++`, `vita-elf-create`, `vita-make-fself`,
 `vita-mksfoex`, `vita-pack-vpk`.
 
+### Host environment (system-level AppImage)
+
+- Use the system CMake (4.x), Ninja, Python 3, GNU patch/ar/ld.
+- 64-bit host builds use LLVM clang with the system headers; no custom glibc
+  sysroot is needed.
+- The LuaJIT 32-bit VM generator still uses the i686 musl toolchain through
+  `qemu-i386`; set `DEFOLD_LUAJIT_HOST_RUNNER` for that path.
+- Keep `VITASDK` on the pinned `$HOME/vitasdk` (2026.08). The system
+  `/usr/local/vitasdk` is an older 2026-05 SDK; do not mix the two.
+- `JAVA_HOME` must point to a full JDK (`javac`, `jar`), not a JRE-only install.
+
 ### CMake dispatch
 
 - `TARGET_PLATFORM=armv7-vita`; `TARGET_PLATFORM_OS=vita`.
