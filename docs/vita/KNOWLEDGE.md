@@ -303,13 +303,14 @@ open; reporting begins after the first presented frame.
   `vglSetShaderCachePath` did nothing. Build it with
   `scripts/vita/build_vitagl.sh`; `boot.log` prints `shader cache files N` at
   window open.
-- Run 8 enabled both the shader cache and `HAVE_VERTEX_LAYOUT_CACHE` without
-  `NO_DEBUG=1`, and rendered only the GUI text on a black screen. Run 9 matches
-  the package's `NO_DEBUG=1` and enables only the shader cache.
 - The original smoke scene was invisible by construction: the clear color was
   black, the sprite atlas was a black shape, and the tilemap used tile index 0
   (empty). Run 10 uses a bright checkerboard atlas, tile 1 in a 2x2 block, and a
-  dark blue clear color. Do not use this scene to judge rendering until run 10.
+  dark blue clear color. Rendering is confirmed on hardware.
+- With the cache-enabled vitaGL (runs 9-10), `ux0:data/Defold/shader_cache_v1`
+  held 12 files and the warm launch reached the first frame in 4.7 s (down from
+  5.9 s) with no 12.3 s scene-load stall. The remaining startup cost is resource
+  loading, not shader compilation.
 - Free user memory is about 94 MiB after startup. `mallinfo` heap use drifts
   upward while free system memory stays flat; a 1 s report interval (run 7) did
   not increase the rate, so it is not report/log overhead. Track a longer idle
@@ -465,6 +466,7 @@ pre-bundle validation command is the intended v1 design.
 | `argv[0]` assumptions | Resource paths wrong | Override `GetResourcesPath`/`GetApplicationPath` |
 | No stdout | No logs during bring-up | `sceClibPrintf` and file logging |
 | VitaSDK vitaGL without shader cache | `vglSetShaderCachePath` is a no-op; every launch recompiles shaders (5.9 s + 12.3 s stall) | Run `scripts/vita/build_vitagl.sh`; `sdk_vita.cmake` warns when the symbol is missing |
+| `render.*` in a game script | "You can only access render.* functions ... from a render script instance" and the rest of `init` is skipped | Keep render APIs in `.render_script`; use `sys.get_config_*` or `window.*` elsewhere |
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |
 | Uncompressed textures | VRAM exhaustion | PVRTC/ETC1 profile and square atlases |
 | Missing `libshacccg.suprx` | Shader compile fails | Document prerequisite; test on hardware |

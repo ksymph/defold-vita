@@ -8,12 +8,12 @@ short.
 
 ## Active work breakdown
 
-- Phases 1–3: code-complete; the 2D smoke scene ran at 60 fps on hardware
-  (run 6/7, debug). The original scene was invisible by construction (black
-  clear color, black atlas, empty tile), so run 10 uses a colored scene.
-- v0.1 close-out: run-10 visual/audio check, warm-cache test, compressed-texture
-  format check, release measurement, heap-drift follow-up, editor bundling,
-  motion/audio, and a few real 2D projects.
+- Phases 1–3: code-complete; rendering is confirmed on hardware (run 10:
+  background, bright sprite, tilemap, GUI text at 60 fps). The shader cache
+  works (12 files, 4.7 s first frame, no scene-load stall).
+- v0.1 close-out: particles and audio (run 11), compressed-texture format check,
+  release measurement, heap-drift follow-up, editor bundling, motion, and a few
+  real 2D projects.
 - Phase 4: performance/hardening only after those measurements exist.
 
 ## Environment notes (local only)

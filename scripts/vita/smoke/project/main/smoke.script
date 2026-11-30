@@ -4,9 +4,8 @@ end
 
 function init(self)
   msg.post(".", "acquire_input_focus")
+  msg.post("#particles", "play_particlefx")
   print("Vita smoke: init")
-  print("Vita smoke: render " .. tostring(render.get_width()) .. "x" .. tostring(render.get_height()) ..
-        " window " .. tostring(render.get_window_width()) .. "x" .. tostring(render.get_window_height()))
   beep()
 end
 

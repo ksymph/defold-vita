@@ -275,6 +275,8 @@ namespace dmGameSystem
     dmGameObject::CreateResult CompParticleFXAddToUpdate(const dmGameObject::ComponentAddToUpdateParams& params) {
         ParticleFXComponentPrototype* prototype = (ParticleFXComponentPrototype*)*params.m_UserData;
         prototype->m_AddedToUpdate = true;
+        static bool logged_add = false;
+        if (!logged_add) { logged_add = true; dmLogInfo("ParticleFX diag: add to update"); }
         return dmGameObject::CREATE_RESULT_OK;
     }
 
@@ -307,6 +309,8 @@ namespace dmGameSystem
                 if (prototype->m_AddedToUpdate && !c.m_AddedToUpdate) {
                     dmParticle::StartInstance(particle_context, c.m_ParticleInstance);
                     c.m_AddedToUpdate = true;
+                    static bool logged_start = false;
+                    if (!logged_start) { logged_start = true; dmLogInfo("ParticleFX diag: start instance"); }
                 }
             }
         }
@@ -666,6 +670,12 @@ namespace dmGameSystem
                     dmRender::Enable(ctx->m_RenderContext, item.m_Item, true);
                 }
             }
+        }
+
+        static bool logged_render = false;
+        if (!logged_render) {
+            logged_render = true;
+            dmLogInfo("ParticleFX diag: render components=%u emitters=%u items=%u", count, world_emitter_count, render_item_count);
         }
 
         for (uint32_t i = render_item_count; i < pfx_world->m_ActiveRenderItemCount; ++i)
