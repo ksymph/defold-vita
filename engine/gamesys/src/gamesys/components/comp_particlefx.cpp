@@ -275,8 +275,6 @@ namespace dmGameSystem
     dmGameObject::CreateResult CompParticleFXAddToUpdate(const dmGameObject::ComponentAddToUpdateParams& params) {
         ParticleFXComponentPrototype* prototype = (ParticleFXComponentPrototype*)*params.m_UserData;
         prototype->m_AddedToUpdate = true;
-        static bool logged_add = false;
-        if (!logged_add) { logged_add = true; dmLogInfo("ParticleFX diag: add to update"); }
         return dmGameObject::CREATE_RESULT_OK;
     }
 
@@ -309,8 +307,6 @@ namespace dmGameSystem
                 if (prototype->m_AddedToUpdate && !c.m_AddedToUpdate) {
                     dmParticle::StartInstance(particle_context, c.m_ParticleInstance);
                     c.m_AddedToUpdate = true;
-                    static bool logged_start = false;
-                    if (!logged_start) { logged_start = true; dmLogInfo("ParticleFX diag: start instance"); }
                 }
             }
         }
@@ -672,16 +668,6 @@ namespace dmGameSystem
             }
         }
 
-        static uint32_t logged_components = 0xffffffff;
-        static uint32_t logged_emitters = 0xffffffff;
-        static uint32_t logged_items = 0xffffffff;
-        if (count != logged_components || world_emitter_count != logged_emitters || render_item_count != logged_items) {
-            logged_components = count;
-            logged_emitters = world_emitter_count;
-            logged_items = render_item_count;
-            dmLogInfo("ParticleFX diag: render components=%u emitters=%u items=%u", count, world_emitter_count, render_item_count);
-        }
-
         for (uint32_t i = render_item_count; i < pfx_world->m_ActiveRenderItemCount; ++i)
             dmRender::Enable(ctx->m_RenderContext, pfx_world->m_RenderItems[i].m_Item, false);
         pfx_world->m_ActiveRenderItemCount = render_item_count;
@@ -786,7 +772,6 @@ namespace dmGameSystem
         {
             dmParticle::HParticleContext particle_context = world->m_ParticleContext;
             ParticleFXComponentPrototype* prototype = (ParticleFXComponentPrototype*)*params.m_UserData;
-            dmLogInfo("ParticleFX diag: play message added=%d", prototype->m_AddedToUpdate);
             // NOTE: We make a stack allocated instance of EmitterStateChangedData here and pass the address on to create the particle instance.
             // dmParticle::CreateInstance can be called from outside this method (when reloading particlefx for example, where we don't care about callbacks)
             // so we want to be able to pass 0x0 in that case. If there is a callback present we will make a shallow copy of the pointers to the callback and userdata,
@@ -801,7 +786,6 @@ namespace dmGameSystem
 
             dmhash_t component_id = params.m_Message->m_Receiver.m_Fragment;
             dmParticle::HInstance instance = CreateComponent(world, params.m_Instance, component_id, prototype, &emitter_state_changed_data);
-            dmLogInfo("ParticleFX diag: play instance components=%u", world->m_Components.Size());
 
             dmTransform::Transform world_transform(prototype->m_Translation, prototype->m_Rotation, 1.0f);
             world_transform = dmTransform::Mul(dmGameObject::GetWorldTransform(params.m_Instance), world_transform);

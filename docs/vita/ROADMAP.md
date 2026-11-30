@@ -26,46 +26,34 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 - **Phase:** 3 — Tooling (code-complete; CLI validated)
 - **Last updated:** 2026-11-30
-- **Done:** Phases 1–3 code-complete. The headless engine boots from `app0:`
-  and the 2D engine runs on hardware. Run 5 launches without a crash: GUI text
-  renders, the engine opens a 48 kHz sound device, the smoke script runs, and
-  gamepad and front-touch events reach it. Run 6 adds gated frame stats and
-  measures the smoke scene at 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no
-  drops, 3 draw calls) with about 94 MiB free. Run 7 builds with `--tc`; the
-  steady-state numbers are unchanged. Run 8 links a cache-enabled vitaGL built
-  by `scripts/vita/build_vitagl.sh`, but its added vertex-layout cache rendered
-  a black scene with only the GUI text. Run 9 matches the packaged vitaGL's
-  `NO_DEBUG=1` and enables only the shader cache. The original smoke scene was
-  invisible by construction: black clear color, a black sprite atlas, and
-  tilemap tile index 0 (empty). Run 10 uses a bright checkerboard atlas, tile 1
-  in a 2x2 block, a dark blue clear color, and a one-second tone; hardware now
-  shows the background, sprite, tilemap, and GUI text. The shader cache works:
-  `shader_cache_v1` held 12 files, the warm first frame is 4.7 s, and the 12.3 s
-  scene-load stall is gone. Run 11 confirms the one-second tone; particles are
-  now started from the first update because the component does not exist during
-  script init. The install, LiveArea, root shader/resource packaging, shader
-  compilation, gamepad map, and font glyph upload problems are fixed. Font glyph
-  uploads use GL_LUMINANCE because vitaGL's GL_RED path dereferences a null
+- **Done:** Phases 1–3 code-complete. Every v0.1 feature class is validated on
+  hardware: sprites, tilemaps, GUI and DF fonts, particles, OGG audio, gamepad,
+  front touch, and shader caching. The scene holds 59.9–60.1 fps (avg 16.68 ms,
+  p99 16.84 ms, no drops) with 4 draw calls and about 94 MiB free. The
+  cache-enabled vitaGL holds 12 shader files, cuts the warm first frame to
+  4.7 s, and removes the 12.3 s scene-load stall. Install, LiveArea, root
+  shader/resource packaging, gamepad mapping, and font glyph uploads are fixed;
+  font glyphs use GL_LUMINANCE because vitaGL's GL_RED path dereferences a null
   conversion callback, and unpack alignment is left at 4 because vitaGL rejects
   `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** make particles render and confirm the tone, confirm
-  the compressed-texture path actually selects a compressed format, measure
-  release pacing and the idle heap drift, validate editor bundling and
-  `--validate-only`, check motion input and audio latency, and run the LuaJIT
-  benchmark.
+- **Remaining for v0.1:** make the compressed-texture path actually select
+  PVRTC/ETC1 (`OS_ID_GENERIC` currently shadows the Vita profile), measure
+  release pacing and profile the 4.7 s startup, validate editor bundling and
+  `--validate-only`, sweep two or three real 2D projects, check motion/audio
+  latency, and run the LuaJIT benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run13/vita-13-bundle.vpk`. The particle start
-     used the wrong message id (`play_particlefx`); the DDF name is
-     `play_particle_fx`. The script now uses `particlefx.play("#particles")`
-     from the first update. Report whether particles appear and send `log.txt`.
-  2. If particles still do not render, the `ParticleFX diag` lines show the
-     created component count, start, and submitted item count.
-  3. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
-     one-time format log if the profile falls back to RGBA.
-  4. Build and measure a release bundle, validate editor bundling, sweep real
-     2D projects, then start Phase 4.
+  1. Fix texture-profile selection so the Vita entry wins over `OS_ID_GENERIC`
+     (or make the loader prefer transcoded alternatives). Rebuild with `--tc`
+     and verify a compressed format is actually selected and renders.
+  2. Build a release variant and record startup and pacing; add stage timestamps
+     to `boot.log` to break down the remaining 4.7 s first-frame time.
+  3. Bundle and run `--validate-only` from the editor with `DEFOLD_VITA_ENGINE`
+     set.
+  4. Sweep two or three small real 2D projects; record gaps as blockers.
+  5. Validate motion input, audio latency, and the LuaJIT benchmark.
+  6. Start Phase 4 hardening with the measured baselines.
 
 Update this section whenever the current phase or next actions change.
 

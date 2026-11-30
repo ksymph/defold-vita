@@ -295,26 +295,21 @@ open; reporting begins after the first presented frame.
 
 ### Performance baseline
 
-- Run 6 (debug, 960x544, smoke scene): 59.9-60.1 fps, avg 16.68 ms,
-  p99 16.84 ms, max 24-28 ms, no dropped frames, 3 draw calls per frame.
-- Cold start is shader-bound: first presented frame after 5.9 s, then a 12.5 s
-  stall while the scene materials compile. Runs 6 and 7 were identical on cold
-  and warm launches because the packaged vitaGL lacks `HAVE_SHADER_CACHE`, so
-  `vglSetShaderCachePath` did nothing. Build it with
-  `scripts/vita/build_vitagl.sh`; `boot.log` prints `shader cache files N` at
-  window open.
-- The original smoke scene was invisible by construction: the clear color was
-  black, the sprite atlas was a black shape, and the tilemap used tile index 0
-  (empty). Run 10 uses a bright checkerboard atlas, tile 1 in a 2x2 block, and a
-  dark blue clear color. Rendering is confirmed on hardware.
-- With the cache-enabled vitaGL (runs 9-10), `ux0:data/Defold/shader_cache_v1`
-  held 12 files and the warm launch reached the first frame in 4.7 s (down from
-  5.9 s) with no 12.3 s scene-load stall. The remaining startup cost is resource
-  loading, not shader compilation.
-- Free user memory is about 94 MiB after startup. `mallinfo` heap use drifts
-  upward while free system memory stays flat; a 1 s report interval (run 7) did
-  not increase the rate, so it is not report/log overhead. Track a longer idle
-  run before calling it a leak.
+- Debug smoke scene, 960x544: 59.9-60.1 fps, avg 16.68 ms, p99 16.84 ms, no
+  dropped frames. Run 13 draws the sprite, tilemap, particles, and GUI text in
+  4 draw calls.
+- Cold shader compilation dominated the early builds: 5.9 s to the first frame
+  plus a 12.3 s scene-load stall, identical on cold and warm launches because
+  the packaged vitaGL lacked `HAVE_SHADER_CACHE`. With the pinned cache-enabled
+  build, `shader_cache_v1` holds 12 files, the warm first frame is 4.7 s, and
+  the stall is gone. The remaining startup cost is resource loading.
+- The original smoke scene was invisible by construction: black clear color, a
+  black sprite atlas, and tilemap tile index 0. Runs 10-13 use a bright
+  checkerboard atlas, tile 1 in a 2x2 block, a dark blue clear color, and a
+  one-second tone.
+- Free user memory is about 94 MiB. `mallinfo` heap use drifts upward while free
+  system memory stays flat; the 1 s report interval did not change the rate.
+  Track a longer idle run before calling it a leak.
 
 ### Shaders
 
@@ -337,6 +332,11 @@ open; reporting begins after the first presented frame.
 - Defold's Basis transcoder can output PVRTC1 4bpp and ETC1.
 - Add `OS_ID_VITA` and a Vita texture profile: PVRTC4 for square RGBA, ETC1 for
   RGB, RGBA fallback for non-square alpha textures.
+- `OS_ID_GENERIC` matches every target, so the profile builder keeps the
+  generic entry alongside the Vita entry. The loader takes the first supported
+  alternative, which is the generic RGBA one, so `--tc` has no runtime effect
+  (run 7). Fix the profile filtering to drop generic when a platform-specific
+  entry exists, or make the loader prefer transcoded alternatives.
 - Prefer square power-of-two atlases. PVRTC1 is not suitable for every non-square
   texture; uncompressed RGBA costs VRAM.
 - Keep textures ≤2048 where possible; the GPU can do larger, but memory and

@@ -8,12 +8,13 @@ short.
 
 ## Active work breakdown
 
-- Phases 1–3: code-complete; rendering and the one-second tone are confirmed on
-  hardware (run 10/11). The shader cache works (12 files, 4.7 s first frame, no
-  scene-load stall).
-- v0.1 close-out: particles (run 13 uses the correct `play_particle_fx`
-  message), compressed-texture format check, release measurement, heap-drift
-  follow-up, editor bundling, motion, and a few real 2D projects.
+- Phases 1–2: done. The smoke scene validates sprites, tilemaps, GUI/DF fonts,
+  particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
+- v0.1 close-out: fix compressed-texture selection (`OS_ID_GENERIC` shadows the
+  Vita profile), release pacing and startup breakdown, editor bundling,
+  `--validate-only`, real 2D projects, motion/audio latency, and the LuaJIT
+  benchmark.
+- Phase 4: performance/hardening after the close-out measurements.
 - Phase 4: performance/hardening only after those measurements exist.
 
 ## Environment notes (local only)
