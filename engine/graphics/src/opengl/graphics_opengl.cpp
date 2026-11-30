@@ -1671,7 +1671,11 @@ static void LogFrameBufferError(GLenum status)
         // ETC2 is a superset of ETC1. If the driver supports ETC2 we upload ETC1 payloads
         // with the GL_COMPRESSED_RGB8_ETC2 internalformat instead of ETC1_RGB8_OES
         // (see GetOpenGLSetTextureParams). Same approach as the Metal/Vulkan/WebGPU adapters.
-#if defined(__EMSCRIPTEN__)
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+        // vitaGL advertises ETC2 but decodes it in software. Keep ETC1 payloads
+        // on the hardware ETC1 path.
+        context->m_RGB8ETC2Support = 0;
+#elif defined(__EMSCRIPTEN__)
         // Never version-based on WebGL: the ETC2 enums are only legal with the extension enabled.
         context->m_RGB8ETC2Support = OpenGLIsExtensionSupported(_context, "WEBGL_compressed_texture_etc");
 #elif defined(__ANDROID__) || defined(DM_GRAPHICS_USE_OPENGLES) || defined(DM_PLATFORM_IOS)
@@ -1720,10 +1724,14 @@ static void LogFrameBufferError(GLenum status)
             context->m_BaseContext.m_TextureFormatSupport |= 1ULL << TEXTURE_FORMAT_RGBA_BC7;
         }
 
+        // vitaGL advertises ETC2, but decodes it to uncompressed RGBA in
+        // software. Keep the hardware PVRTC1/ETC1 paths instead.
+#if !(defined(__vita__) || defined(DM_PLATFORM_VITA))
         if (es3_compatibility)
         {
             context->m_BaseContext.m_TextureFormatSupport |= 1ULL << TEXTURE_FORMAT_RGBA_ETC2;
         }
+#endif
 
         // https://www.khronos.org/registry/OpenGL/extensions/ARB/ARB_ES3_compatibility.txt
         bool astc_supported = OpenGLIsExtensionSupported(_context, "GL_KHR_texture_compression_astc_ldr") ||
@@ -1790,19 +1798,23 @@ static void LogFrameBufferError(GLenum status)
                 {
                     astc_supported = true;
                 }
+#if !(defined(__vita__) || defined(DM_PLATFORM_VITA))
                 else if (pCompressedFormats[i] == DMGRAPHICS_TEXTURE_FORMAT_RGB8_ETC2)
                 {
                     context->m_RGB8ETC2Support = 1;
                 }
+#endif
                 else
                 {
                     switch (pCompressedFormats[i])
                     {
+#if !(defined(__vita__) || defined(DM_PLATFORM_VITA))
                         #define CASE(_NAME1,_NAME2) case _NAME1 : context->m_BaseContext.m_TextureFormatSupport |= 1ULL << _NAME2; break;
                         CASE(DMGRAPHICS_TEXTURE_FORMAT_RGBA8_ETC2_EAC, TEXTURE_FORMAT_RGBA_ETC2);
                         CASE(DMGRAPHICS_TEXTURE_FORMAT_R11_EAC, TEXTURE_FORMAT_R_ETC2);
                         CASE(DMGRAPHICS_TEXTURE_FORMAT_RG11_EAC, TEXTURE_FORMAT_RG_ETC2);
                         #undef CASE
+#endif
                     default: break;
                     }
                 }

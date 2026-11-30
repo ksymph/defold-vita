@@ -340,6 +340,20 @@ open; reporting begins after the first presented frame.
   runtime transcodes them to PVRTC4/ETC1. The existing `Transcoding:` log line
   prints the chosen graphics format. `basis_transcoder` must be built with
   `BASISD_SUPPORT_PVRTC1=1`; the previous build disabled it.
+- Do not advertise `TEXTURE_FORMAT_RGBA_ETC2` on Vita even though vitaGL lists
+  `GL_COMPRESSED_RGBA8_ETC2_EAC`. vitaGL decodes ETC2 to uncompressed RGBA in
+  software, which wastes memory and produces artifacts (run 15). ETC2 support is
+  set from both the `GL_ARB_ES3_compatibility` check and the
+  `GL_COMPRESSED_TEXTURE_FORMATS` enumeration, and `m_RGB8ETC2Support` also
+  makes ETC1 payloads use ETC2 internal formats. Disable all three on Vita so
+  the loader keeps hardware PVRTC4 for square RGBA and ETC1 for RGB.
+- Typical Vita usage: PVRTC 4bpp for RGBA (the PowerVR-native format), ETC1 for
+  opaque RGB, and uncompressed RGBA for UI, fonts, and small or high-frequency
+  textures. PVRTC is lossy and bleeds high-contrast edges; a magnified 64x64
+  checkerboard is a worst-case test, not representative art. Use larger,
+  smoother atlases and keep text/UI uncompressed. Tools such as PVRTexTool also
+  do colour bleeding/padding before PVRTC encoding, which the runtime UASTC
+  transcode does not.
 - Initialize the BasisU tables eagerly from `OpenGLInitialize` on the main
   thread (`dmGraphics::TranscoderInitialize`). Texture transcoding also runs on
   resource job threads; a function-local static guard makes the Vita C++ runtime
