@@ -467,7 +467,8 @@ pre-bundle validation command is the intended v1 design.
 | No stdout | No logs during bring-up | `sceClibPrintf` and file logging |
 | VitaSDK vitaGL without shader cache | `vglSetShaderCachePath` is a no-op; every launch recompiles shaders (5.9 s + 12.3 s stall) | Run `scripts/vita/build_vitagl.sh`; `sdk_vita.cmake` warns when the symbol is missing |
 | `render.*` in a game script | "You can only access render.* functions ... from a render script instance" and the rest of `init` is skipped | Keep render APIs in `.render_script`; use `sys.get_config_*` or `window.*` elsewhere |
-| ParticleFX play from `init` | Component has not been created yet; the play message is lost and no particle instance exists | Post `play_particlefx` on the first `update` frame, after all components exist |
+| ParticleFX play from `init` | Component has not been created yet; the play message is lost and no particle instance exists | Post from the first `update` frame, after all components exist |
+| ParticleFX message name | `msg.post("#id", "play_particlefx")` is silently dropped; the DDF name is `play_particle_fx` | Use `particlefx.play("#id")` or the exact `play_particle_fx` message id |
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |
 | Uncompressed textures | VRAM exhaustion | PVRTC/ETC1 profile and square atlases |
 | Missing `libshacccg.suprx` | Shader compile fails | Document prerequisite; test on hardware |

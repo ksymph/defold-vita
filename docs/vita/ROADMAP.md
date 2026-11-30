@@ -56,12 +56,12 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run12/vita-12-bundle.vpk`. The one-second tone
-     now plays; the particle `play_particlefx` post moved from `init` to the
-     first update, because the component does not exist yet during script init.
-     Report whether particles appear and send `log.txt`.
-  2. If particles still do not render, the `ParticleFX diag` lines now show the
-     play result, created component count, start, and submitted item count.
+  1. Install `vita-build-appimage/run13/vita-13-bundle.vpk`. The particle start
+     used the wrong message id (`play_particlefx`); the DDF name is
+     `play_particle_fx`. The script now uses `particlefx.play("#particles")`
+     from the first update. Report whether particles appear and send `log.txt`.
+  2. If particles still do not render, the `ParticleFX diag` lines show the
+     created component count, start, and submitted item count.
   3. Confirm the compressed-texture path selects PVRTC/ETC1 at runtime; add a
      one-time format log if the profile falls back to RGBA.
   4. Build and measure a release bundle, validate editor bundling, sweep real

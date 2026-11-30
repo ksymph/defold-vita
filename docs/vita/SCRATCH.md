@@ -11,9 +11,9 @@ short.
 - Phases 1–3: code-complete; rendering and the one-second tone are confirmed on
   hardware (run 10/11). The shader cache works (12 files, 4.7 s first frame, no
   scene-load stall).
-- v0.1 close-out: particles (run 12), compressed-texture format check, release
-  measurement, heap-drift follow-up, editor bundling, motion, and a few real 2D
-  projects.
+- v0.1 close-out: particles (run 13 uses the correct `play_particle_fx`
+  message), compressed-texture format check, release measurement, heap-drift
+  follow-up, editor bundling, motion, and a few real 2D projects.
 - Phase 4: performance/hardening only after those measurements exist.
 
 ## Environment notes (local only)

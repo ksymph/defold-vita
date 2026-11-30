@@ -11,8 +11,8 @@ end
 function update(self, dt)
   if not self.particles_started then
     self.particles_started = true
-    local result = msg.post("#particles", "play_particlefx")
-    print("Vita smoke: particle play result=" .. tostring(result))
+    particlefx.play("#particles")
+    print("Vita smoke: particles playing")
   end
 end
 
