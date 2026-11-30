@@ -66,6 +66,13 @@ com.dynamo.cr/extensions/**/build
 /local_sdks
 engine/**/build/
 external/**/build/
+
+# Vita build artifacts
+/build-vita/
+*.vpk
+*.velf
+*.self
+*.psp2dmp
 editor/resources/splash.css
 editor/.calva/output-window/output.calva-repl
 editor/.lsp/sqlite.db

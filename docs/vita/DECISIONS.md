@@ -1,0 +1,107 @@
+# Decisions
+
+Short architecture decision records for the Vita fork. Keep each entry to a few
+lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
+
+## ADR-0001: Use a normal `armv7-vita` platform target
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** Defold has a private-vendor path for NDA console ports, but this is an
+  open homebrew target and should behave like any other build target.
+- **Decision:** Add `armv7-vita` through the public platform dispatch. Keep the
+  backend in Vita-specific files instead of using `DEFOLD_IS_PRIVATE_VENDOR`.
+- **Consequences:** A few explicit dispatch branches are required. Builds remain
+  understandable and do not inherit console-only assumptions.
+
+## ADR-0002: v1 is 2D-only
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** Defold's 3D path assumes UBOs, float textures, instancing, MRT, and
+  other features that are missing or unreliable on GLES2/Vita.
+- **Decision:** Support 2D rendering, 2D physics, GUI, particles, bitmap fonts, and
+  audio. Block 3D models, lighting, PBR, skinning, compute, and vector fonts.
+- **Consequences:** The port avoids the hardest renderer work. Unsupported projects
+  fail early with clear errors instead of degrading silently.
+
+## ADR-0003: Reuse `graphics_opengles` with vitaGL
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** vitaGL already exposes a GLES2-like API over `sceGxm`, and Defold has
+  an OpenGL ES backend with a GLES2 path and GLSL ES 1.00 shader output.
+- **Decision:** Add a small Vita compatibility layer to the existing OpenGL ES
+  backend. Do not write a native GXM backend in v1.
+- **Consequences:** Fastest path to a working renderer and minimal divergence.
+  Performance depends on vitaGL; a native GXM backend remains a later option.
+
+## ADR-0004: Use LuaJITVita with JIT enabled, FFI disabled
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** The Vita CPU is slow, and interpreter-only Lua would be a major
+  performance limit. LuaJITVita has a verified working JIT on hardware.
+- **Decision:** Rebase the LuaJITVita PSP2 patch onto Defold's pinned LuaJIT
+  revision. Enable JIT, disable FFI and GC64 for v1.
+- **Consequences:** Script performance improves substantially. FFI/native
+  extensions stay out of scope, and the patch must be maintained across LuaJIT
+  updates.
+
+## ADR-0005: No native extensions or LiveUpdate in v1
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** Defold native extensions are statically linked and normally built by
+  Extender. LiveUpdate and editor services require networking.
+- **Decision:** Reject native extension manifests and LiveUpdate in the build
+  validator. Stub sockets and use `engine_service_null`.
+- **Consequences:** The first release is simpler and more predictable. Projects
+  needing native code or remote updates need a later phase.
+
+## ADR-0006: Build-time capability gate, not per-property editor blocking
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** Disabling unsupported properties throughout the editor would be
+  invasive and brittle. Most unsupported features are detectable at the resource
+  level.
+- **Decision:** Add `VitaCompatibility` as an authoritative Bob validation step,
+  plus a `--validate-only` check exposed to the editor. Do not add per-property UI
+  disabling in v1.
+- **Consequences:** Unsupported projects fail before packaging with actionable
+  resource lists. Editor integration stays small.
+
+## ADR-0007: Pin and vendor the graphics/runtime dependencies
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** vitaGL is actively developed and has had backward-incompatible API
+  changes. Shader compilation behavior also changes across versions.
+- **Decision:** Pin VitaSDK and vitaGL versions. Build vitaGL with shader caching
+  enabled and keep a small, documented patch set if needed.
+- **Consequences:** Reproducible builds and fewer “works on my checkout” failures.
+  Updating vitaGL becomes a deliberate task with a smoke-test checklist.
+
+## ADR-0008: Keep one generic Vita engine for v1
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** Building a separate stripped engine per project or maintaining a
+  parallel app-manifest engine path adds complexity before the runtime is stable.
+- **Decision:** Build one generic `armv7-vita` engine. Enforce the 2D subset with
+  the build validator; optimize/strip later if measurements justify it.
+- **Consequences:** Slightly larger engine binary and unused code, but a much
+  simpler build, packaging, and debugging story.
+
+## ADR-0009: Maintain a compact, agent-oriented documentation set
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** The port will span many sessions and agents; decisions and pitfalls
+  are easy to lose or over-document.
+- **Decision:** Keep `README.md`, `ROADMAP.md`, `KNOWLEDGE.md`, `DECISIONS.md`, and
+  `SCRATCH.md` under `docs/vita/`. Update the roadmap and knowledge base with code
+  changes; keep scratch ephemeral.
+- **Consequences:** Agents get a small, current context. Documentation maintenance
+  becomes part of the definition of done.
