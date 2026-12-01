@@ -2,6 +2,10 @@
 
 This fork adds a community PlayStation Vita target (`armv7-vita`) to Defold.
 
+The fork is published at <https://github.com/ksymph/defold-vita>. The `dev`
+branch carries the port and periodically merges upstream `defold/dev`; tags such
+as `v0.1.0-vita` mark validated milestones.
+
 The target is deliberately narrow: a **2D-focused, low-level platform shim** built from
 VitaSDK, vitaGL, Defold's existing OpenGL ES adapter, and LuaJITVita. It is a hobby
 project, will not be upstreamed, and is not an official Defold or Sony platform.
