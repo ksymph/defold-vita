@@ -131,7 +131,11 @@ Update this section whenever the current phase or next actions change.
 - [x] Wire `vita.patch` into `external/luajit/CMakeLists.txt`; add Vita
   definitions and matching host-generator enum flags.
 - [x] Enable JIT, disable FFI/GC64, and link the VM memblock libraries.
-- [ ] Run the LuaJITVita benchmark on hardware and record results in `KNOWLEDGE.md` (manual).
+- [x] Add `scripts/vita/bench/`, a minimal project that runs the LuaJIT
+  test-suite workloads and prints `VITA-BENCH` timings plus JIT/interpreter
+  ratios to `log.txt`.
+- [ ] Run `scripts/vita/bench/` on hardware and record results in `KNOWLEDGE.md`
+  (manual).
 
 ### Bob, bundler, editor
 

@@ -1,0 +1,23 @@
+[project]
+title = Vita LuaJIT Bench
+write_log_file = 2
+log_dir = ux0:data/Defold
+
+[bootstrap]
+main_collection = /main/main.collectionc
+
+[display]
+width = 960
+height = 544
+
+[graphics]
+texture_profiles = /builtins/graphics/default.texture_profiles
+
+[render]
+clear_color_red = 0.02
+clear_color_green = 0.02
+clear_color_blue = 0.04
+clear_color_alpha = 1.0
+
+[vita]
+frame_stats = 0

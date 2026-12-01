@@ -1,0 +1,6 @@
+name: "main"
+instances {
+  id: "bench"
+  prototype: "/main/bench.go"
+}
+scale_along_z: 0

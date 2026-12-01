@@ -413,6 +413,13 @@ Use the LuaJITVita port rather than disabling JIT.
 - `DEFOLD_LUAJIT_HOST_RUNNER` can prefix the host generator with an emulator when
   the build host cannot execute 32-bit binaries. It is optional and empty on
   normal hosts.
+- `scripts/vita/bench/` builds a small project that runs the LuaJIT test-suite
+  workloads (`fib`, `mandelbrot`, `nbody`, `spectral_norm`, `binary_trees`,
+  `fannkuch`) and prints `VITA-BENCH` lines to `log.txt`. `fib` and
+  `mandelbrot` also run with `jit.off()` at the same size, so the log reports an
+  interpreter-to-JIT ratio. Build it with `scripts/vita/bench/build.sh
+  --engine <dmengine_release>`; the screen stays dark and results are only in
+  the log.
 - Link the kernel/module libraries needed for VM memblocks, plus `pthread` and `m`.
 - Limits: ~16 MB VM space total, up to 8 MB mcode, one thread running JIT code.
 - Bundle `jit/*.lua` only if using `jit.util`/`jit.p`.
