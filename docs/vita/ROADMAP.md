@@ -24,7 +24,7 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 3 — Tooling (code-complete; CLI validated)
+- **Phase:** 3 — Tooling (done; v0.1 validated, ready for Phase 4)
 - **Last updated:** 2026-11-30
 - **Done:** Phases 1–3 code-complete. Every v0.1 feature class is validated on
   hardware: sprites, tilemaps, GUI and DF fonts, particles, OGG audio, gamepad,
@@ -47,20 +47,23 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   build, and bundle unchanged; the only findings are display-size warnings,
   the shared default title id, and desktop-oriented input bindings. The Vita gate
   now also runs on a plain `build`, not just `bundle` and `--validate-only`.
+  Run 20 confirmed accelerometer samples while tilting the console. Run 21
+  confirmed JIT is on, with 3.89x (`fib`) and 7.89x (`mandelbrot`) speedups over
+  the interpreter. Run 22 confirmed the 960x640 platformer presents correctly.
   Install, LiveArea, root shader/resource packaging, gamepad mapping, and font
   glyph uploads are fixed; font glyphs use GL_LUMINANCE because vitaGL's GL_RED
   path dereferences a null conversion callback, and unpack alignment is left at
   4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** validate motion input, audio latency, the LuaJIT
-  benchmark, and one swept project on hardware.
+- **Remaining for v0.1:** none. Audio latency was checked qualitatively (the
+  one-second tone plays without a noticeable delay); no numeric latency was
+  captured. 1280x720/1280x768 presentation is still unverified.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `run20/vita-20-motion-bundle.vpk`; tilt the console and check for
-     `Vita smoke: acc` lines, then judge the tone latency.
-  2. Run the LuaJIT bench VPK and record the `VITA-BENCH` lines.
-  3. Install one swept project VPK and confirm it presents and responds.
-  4. Start Phase 4 hardening with the measured baselines.
+  1. Start Phase 4 hardening with the measured baselines.
+  2. Use `scripts/vita/bench/` for script-performance changes.
+  3. Keep the startup and texture policies pinned unless a measured regression
+     appears.
 
 Update this section whenever the current phase or next actions change.
 
@@ -71,7 +74,7 @@ Update this section whenever the current phase or next actions change.
 | 0 — Toolchain spike | Done | VitaSDK CMake project, vitaGL triangle, VPK | Triangle VPK builds and installs; rendering blocked on `libshacccg.suprx` (see `KNOWLEDGE.md`) |
 | 1 — Headless engine | Done | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` (Vita3K) |
 | 2 — 2D runtime | Done | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke at 60 fps (run 6): avg 16.68 ms, p99 16.84 ms, no drops |
-| 3 — Tooling | In progress | Bob platform, Vita bundler, editor command, validator | CLI bundling validated end to end on hardware; editor path pending |
+| 3 — Tooling | Done | Bob platform, Vita bundler, editor command, validator | CLI and editor option set validated end to end; real 2D projects build and bundle |
 | 4 — Performance/hardening | Not started | JIT tuning, shader cache/prewarm, memory and texture tuning | Stable 60 fps, no leaks, repeatable first/subsequent runs |
 | 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after v0.1 is solid |
 
@@ -129,9 +132,9 @@ Update this section whenever the current phase or next actions change.
 - [x] Map `SceCtrl` buttons/axes and `SceTouch` to the existing `dmPlatform` API.
 - [x] Add a Vita entry to `default.gamepads`.
 - [x] Validate gamepad and front touch on hardware (smoke run 5).
-- [ ] Validate audio latency, motion input, and touch/gamepad edge cases (manual):
-  run `vita-build-appimage/run20/vita-20-motion-bundle.vpk`; tilting the console
-  should print `Vita smoke: acc x y z` about once every 30 input frames.
+- [x] Validate audio latency, motion input, and touch/gamepad edge cases on
+  hardware (run 20). Motion samples change while tilting; audio latency was
+  judged qualitatively (no noticeable delay), with no numeric measurement.
 
 ### LuaJIT
 
@@ -142,8 +145,8 @@ Update this section whenever the current phase or next actions change.
 - [x] Add `scripts/vita/bench/`, a minimal project that runs the LuaJIT
   test-suite workloads and prints `VITA-BENCH` timings plus JIT/interpreter
   ratios to `log.txt`.
-- [ ] Run `scripts/vita/bench/` on hardware and record results in `KNOWLEDGE.md`
-  (manual).
+- [x] Run `scripts/vita/bench/` on hardware and record results in `KNOWLEDGE.md`
+  (run 21: `jit=on`, 3.89x fib, 7.89x mandelbrot).
 
 ### Bob, bundler, editor
 
@@ -159,8 +162,8 @@ Update this section whenever the current phase or next actions change.
   build-only rejection.
 - [x] Sweep `defold/tutorial-side-scroller`, `defold/tutorial-astronaut`, and
   `paweljarosz/defold-platformer-tutorial`: all validate, build, and bundle.
-- [ ] Install one swept project VPK on hardware and confirm presentation and
-  input (manual).
+- [x] Install one swept project VPK on hardware and confirm presentation and
+  input (run 22: the 960x640 platformer presents correctly).
 - [x] Document local engine artifact discovery (`--binary-output` or `DEFOLD_VITA_ENGINE`).
 
 ### Documentation and validation

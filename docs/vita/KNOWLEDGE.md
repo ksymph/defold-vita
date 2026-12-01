@@ -233,7 +233,9 @@ collection from `app0:`. This is emulator validation only; it does not exercise
 - Set `input.use_accelerometer = 1` to enable `sceMotionStartSampling`. Samples
   arrive in `on_input` as `action_id == nil` with
   `action.source == hash("accelerometer")` and `acc_x`/`acc_y`/`acc_z`; the
-  smoke script prints them about once every 30 input frames.
+  smoke script prints them about once every 30 input frames. Run 20 produced
+  changing values while tilting the console, so motion is wired correctly.
+  Values are in m/s² (`acceleration * 9.80665`).
 - Keyboard/mouse APIs can return zero/false.
 - Safe area is the full 960×544 screen.
 
@@ -424,6 +426,11 @@ Use the LuaJITVita port rather than disabling JIT.
   interpreter-to-JIT ratio. Build it with `scripts/vita/bench/build.sh
   --engine <dmengine_release>`; the screen stays dark and results are only in
   the log.
+- Run 21 on hardware reports `lua=Lua 5.1 jit=on` and these timings (milliseconds,
+  `os.clock`): `fib(28)=119.0`, `mandelbrot(128)=54.6`, `nbody(8000)=76.1`,
+  `spectral_norm(96)=69.1`, `binary_trees(8)=173.5`, `fannkuch(7)=7.5`. At equal
+  size the JIT is 3.89x the interpreter for `fib(24)` and 7.89x for
+  `mandelbrot(80)`, so JIT is active and worth keeping.
 - Link the kernel/module libraries needed for VM memblocks, plus `pthread` and `m`.
 - Limits: ~16 MB VM space total, up to 8 MB mcode, one thread running JIT code.
 - Bundle `jit/*.lua` only if using `jit.util`/`jit.p`.
@@ -493,13 +500,17 @@ pre-bundle validation command is the intended v1 design.
   `KEY_*` and mouse triggers, and side-scroller maps only gamepad up/down. The
   gate does not rewrite bindings.
 - Display sizes other than 960x544 are warning-only. The original size is still
-  passed to `vglInitExtended`; scaling and letterboxing are not implemented, so
-  presentation of a 1280x720 project is unverified.
+  passed to `vglInitExtended`; scaling and letterboxing are not implemented.
+  The 960x640 platformer presents correctly on hardware (run 22); 1280x720 and
+  1280x768 projects are still unverified.
 - Projects without a `[vita]` section share the default `TITLE_ID=DEFOLDVIT`.
   Set `[vita] title_id = ABCDEFGHI` when installing several at once.
 - Out-of-tree builds must merge `engine/engine/content/builtins` and
   `engine/font/content/builtins` into the project root; there is no installed
   builtins archive.
+- Projects without `project.write_log_file` leave the previous
+  `ux0:data/Defold/log.txt` in place. Run 22's log was still run 21's benchmark
+  output; rely on the screen check or set `write_log_file = 2`.
 
 ## Vita homebrew practices
 
