@@ -263,8 +263,9 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
 - The VitaSDK `vdpm` package is built with `NO_DEBUG=1` and without
   `HAVE_SHADER_CACHE`, so `vglSetShaderCachePath` only logs a warning and every
   launch recompiles all shaders. Run `scripts/vita/build_vitagl.sh` to install a
-  pinned build with `NO_DEBUG=1` and `HAVE_SHADER_CACHE=1`; `sdk_vita.cmake`
-  warns when the installed archive lacks the cache symbol.
+  pinned build with `NO_DEBUG=1`, `HAVE_SHADER_CACHE=1`, and
+  `NO_SPLASHSCREEN=1`; `sdk_vita.cmake` warns when the installed archive lacks
+  the cache symbol.
 - Do not enable `HAVE_VERTEX_LAYOUT_CACHE=1` with Defold yet: a build that added
   it and omitted `NO_DEBUG=1` produced a black screen with only the GUI text
   visible (run 8). Keep the package's `NO_DEBUG=1` setting and change one flag
@@ -316,7 +317,11 @@ open; reporting begins after the first presented frame.
   Track a longer idle run before calling it a leak.
 - `boot.log` prefixes each stage with milliseconds since the first boot entry;
   use it together with `First presented frame` to separate graphics init from
-  resource/texture loading.
+  resource/texture loading. Release run 18 measured
+  `[40 ms] calling vglInitExtended`, `[3564 ms] returned`, `[3624 ms]
+  OpenWindow done`, `[5660 ms] first SwapBuffers`. vitaGL's optional
+  splashscreen was the dominant cost, so the build now sets
+  `NO_SPLASHSCREEN=1`.
 
 ### Shaders
 

@@ -3,8 +3,10 @@
 #
 # The VitaSDK package is built with NO_DEBUG=1 and without HAVE_SHADER_CACHE, so
 # vglSetShaderCachePath() is a no-op and every launch recompiles all shaders.
-# Match the package's NO_DEBUG setting and add the shader cache. Override the
-# make flags with VITAGL_MAKE_FLAGS if a different combination is needed.
+# Match the package's NO_DEBUG setting, add the shader cache, and disable the
+# vitaGL splashscreen so it cannot hold the shader patcher during startup.
+# Override the make flags with VITAGL_MAKE_FLAGS if a different combination is
+# needed.
 #
 # Usage:
 #   export VITASDK=<vitasdk>
@@ -15,7 +17,7 @@ set -euo pipefail
 VITAGL_REPO="${VITAGL_REPO:-https://github.com/Rinnegatamante/vitaGL.git}"
 VITAGL_COMMIT="${VITAGL_COMMIT:-ee075319f1a3220db2fd12f67ff69591e7db2ccc}"
 VITAGL_SRC="${VITAGL_SRC:-$HOME/vita-build/vitaGL}"
-VITAGL_MAKE_FLAGS="${VITAGL_MAKE_FLAGS:-NO_DEBUG=1 HAVE_SHADER_CACHE=1}"
+VITAGL_MAKE_FLAGS="${VITAGL_MAKE_FLAGS:-NO_DEBUG=1 HAVE_SHADER_CACHE=1 NO_SPLASHSCREEN=1}"
 
 : "${VITASDK:?Set VITASDK to the VitaSDK installation}"
 command -v arm-vita-eabi-gcc >/dev/null 2>&1 || {

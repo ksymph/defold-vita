@@ -194,12 +194,15 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
   identical 5.9 s first-frame and 12.3 s scene-load stalls on cold and warm
   launches; every shader was recompiled on every launch.
 - **Decision:** Build vitaGL from commit
-  `ee075319f1a3220db2fd12f67ff69591e7db2ccc` with the package's `NO_DEBUG=1`
-  plus `HAVE_SHADER_CACHE=1` through `scripts/vita/build_vitagl.sh`.
+  `ee075319f1a3220db2fd12f67ff69591e7db2ccc` with the package's `NO_DEBUG=1`,
+  `HAVE_SHADER_CACHE=1`, and `NO_SPLASHSCREEN=1` through
+  `scripts/vita/build_vitagl.sh`.
   `sdk_vita.cmake` warns when the installed archive lacks cache symbols.
 - **Consequences:** Shaders are cached under `ux0:data/Defold/shader_cache_v1`
   and warm launches can skip runtime compilation. The local VitaSDK differs from
-  `vdpm install vita/vitaGL`; the pinned commit and flags are reproducible.
+  `vdpm install vita/vitaGL`; the pinned commit and flags are reproducible. The
+  splashscreen is disabled because it dominated `vglInitExtended` (~3.5 s on
+  release run 18).
   A build that also enabled `HAVE_VERTEX_LAYOUT_CACHE=1` and omitted
   `NO_DEBUG=1` produced a black screen with only GUI text (run 8), so the cache
   build keeps the package's flags and only adds `HAVE_SHADER_CACHE=1`. Bump the

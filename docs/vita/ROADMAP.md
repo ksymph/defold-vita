@@ -38,7 +38,9 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   crashed and rendered correctly, but selected ETC2; vitaGL decodes ETC2 to
   uncompressed RGBA in software. Runs 16-17 disabled all ETC2 detection paths,
   and run 17 selected PVRTC4 with acceptable slight blur and no block
-  artifacts.
+  artifacts. Release run 18 reaches the first frame in 5.7 s; timestamped
+  `boot.log` shows `vglInitExtended` taking 3.5 s and the first swap at 5.66 s,
+  so run 19 disables vitaGL's splashscreen.
   Install, LiveArea, root shader/resource packaging, gamepad mapping, and font
   glyph uploads are fixed; font glyphs use GL_LUMINANCE because vitaGL's GL_RED
   path dereferences a null conversion callback, and unpack alignment is left at
@@ -49,8 +51,8 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run18/vita-18-release-bundle.vpk` and record
-     the timestamped `boot.log` and `perf` lines for the release engine.
+  1. Install `vita-build-appimage/run19/vita-19-release-bundle.vpk` and compare
+     `vglInitExtended` and first-swap timings with run 18.
   2. Bundle and run the editor command with `DEFOLD_VITA_ENGINE` set.
   3. Sweep two or three small real 2D projects; record gaps as blockers.
   4. Validate motion input, audio latency, and the LuaJIT benchmark.
