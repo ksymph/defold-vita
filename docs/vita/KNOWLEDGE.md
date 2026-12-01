@@ -457,8 +457,10 @@ Use the LuaJITVita port rather than disabling JIT.
 
 ## Feature validation
 
-`VitaCompatibility` runs during Bob builds for `armv7-vita` and fails with a list of
-offending resources. It is the authoritative gate.
+`VitaCompatibility` runs before Bob compiles for `armv7-vita`, again before
+bundling, and through `--validate-only`. It fails with a list of offending
+resources and is the authoritative gate. The result is cached per `Project`, so
+the editor's `resolve build bundle` invocation scans once.
 
 Start with these rules:
 
@@ -480,6 +482,24 @@ Start with these rules:
 Provide an explicit `--allow-unsupported` developer option, off by default. Do not
 try to disable every unsupported property in the editor UI; the build gate plus a
 pre-bundle validation command is the intended v1 design.
+
+### Real-project sweep
+
+- `defold/tutorial-side-scroller` (`bbd8e0e4`), `defold/tutorial-astronaut`
+  (`56c5794b`), and `paweljarosz/defold-platformer-tutorial` (`da14d881`) are
+  MIT 2D projects that validate, build, and bundle unchanged. They cover
+  sprites, atlases, tilemaps, GUI, bitmap/DF fonts, particles, Box2D, and OGG.
+- Do not expect desktop input bindings to be playable. The swept projects use
+  `KEY_*` and mouse triggers, and side-scroller maps only gamepad up/down. The
+  gate does not rewrite bindings.
+- Display sizes other than 960x544 are warning-only. The original size is still
+  passed to `vglInitExtended`; scaling and letterboxing are not implemented, so
+  presentation of a 1280x720 project is unverified.
+- Projects without a `[vita]` section share the default `TITLE_ID=DEFOLDVIT`.
+  Set `[vita] title_id = ABCDEFGHI` when installing several at once.
+- Out-of-tree builds must merge `engine/engine/content/builtins` and
+  `engine/font/content/builtins` into the project root; there is no installed
+  builtins archive.
 
 ## Vita homebrew practices
 

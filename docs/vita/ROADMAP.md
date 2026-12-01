@@ -43,18 +43,24 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   Run 19 with `NO_SPLASHSCREEN=1` keeps the same 3.58 s init but reaches the
   first swap at 4.69 s (first frame 4704 ms) and holds 59.9 fps. Startup
   optimization is pinned here; the remaining 3.5 s is GXM init and is accepted.
+  Three MIT 2D tutorial projects (side-scroller, astronaut, platformer) validate,
+  build, and bundle unchanged; the only findings are display-size warnings,
+  the shared default title id, and desktop-oriented input bindings. The Vita gate
+  now also runs on a plain `build`, not just `bundle` and `--validate-only`.
   Install, LiveArea, root shader/resource packaging, gamepad mapping, and font
   glyph uploads are fixed; font glyphs use GL_LUMINANCE because vitaGL's GL_RED
   path dereferences a null conversion callback, and unpack alignment is left at
   4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** sweep two or three real 2D projects, check
-  motion/audio latency, and run the LuaJIT benchmark.
+- **Remaining for v0.1:** validate motion input, audio latency, the LuaJIT
+  benchmark, and one swept project on hardware.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Sweep two or three small real 2D projects; record gaps as blockers.
-  2. Validate motion input, audio latency, and the LuaJIT benchmark.
-  3. Start Phase 4 hardening with the measured baselines.
+  1. Install `run20/vita-20-motion-bundle.vpk`; tilt the console and check for
+     `Vita smoke: acc` lines, then judge the tone latency.
+  2. Run the LuaJIT bench VPK and record the `VITA-BENCH` lines.
+  3. Install one swept project VPK and confirm it presents and responds.
+  4. Start Phase 4 hardening with the measured baselines.
 
 Update this section whenever the current phase or next actions change.
 
@@ -149,6 +155,12 @@ Update this section whenever the current phase or next actions change.
   `DEFOLD_VITA_ENGINE` set; the resulting `eboot.bin` is byte identical to the
   release bundle.
 - [x] Add `VitaCompatibility` build-time validation and a `--validate-only` check.
+  The gate runs on plain `build` as well as `bundle`; a unit test guards the
+  build-only rejection.
+- [x] Sweep `defold/tutorial-side-scroller`, `defold/tutorial-astronaut`, and
+  `paweljarosz/defold-platformer-tutorial`: all validate, build, and bundle.
+- [ ] Install one swept project VPK on hardware and confirm presentation and
+  input (manual).
 - [x] Document local engine artifact discovery (`--binary-output` or `DEFOLD_VITA_ENGINE`).
 
 ### Documentation and validation

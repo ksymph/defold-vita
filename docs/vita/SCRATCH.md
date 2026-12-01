@@ -10,13 +10,12 @@ short.
 
 - Phases 1–2: done. The smoke scene validates sprites, tilemaps, GUI/DF fonts,
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
-- v0.1 close-out: startup pinned and editor bundling validated (editor option
-  set yields a byte-identical eboot). Smoke run 20 adds accelerometer logging
-  for the motion test. Next: real 2D project sweep (running), LuaJIT benchmark
-  VPK, audio latency.
+- v0.1 close-out: project sweep done (three MIT 2D projects build and bundle);
+  plain `build` now runs the Vita gate. Smoke run 20 adds accelerometer logging.
 - Pending hardware: run 20 motion bundle
-  (`~/vita-build-appimage/run20/vita-20-motion-bundle.vpk`) and the LuaJIT bench
-  (`/tmp/opencode/vita_luajit_bench.vpk`); read `ux0:data/Defold/log.txt`.
+  (`~/vita-build-appimage/run20/vita-20-motion-bundle.vpk`), the LuaJIT bench
+  (`/tmp/opencode/vita_luajit_bench.vpk`), and one swept project VPK; read
+  `ux0:data/Defold/log.txt`.
 - Phase 4: performance/hardening after the close-out measurements.
 
 ## Environment notes (local only)
