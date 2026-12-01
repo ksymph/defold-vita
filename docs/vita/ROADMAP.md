@@ -39,24 +39,23 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   uncompressed RGBA in software. Runs 16-17 disabled all ETC2 detection paths,
   and run 17 selected PVRTC4 with acceptable slight blur and no block
   artifacts. Release run 18 reaches the first frame in 5.7 s; timestamped
-  `boot.log` shows `vglInitExtended` taking 3.5 s and the first swap at 5.66 s,
-  so run 19 disables vitaGL's splashscreen.
+  `boot.log` shows `vglInitExtended` taking 3.5 s and the first swap at 5.66 s.
+  Run 19 with `NO_SPLASHSCREEN=1` keeps the same 3.58 s init but reaches the
+  first swap at 4.69 s (first frame 4704 ms) and holds 59.9 fps. Startup
+  optimization is pinned here; the remaining 3.5 s is GXM init and is accepted.
   Install, LiveArea, root shader/resource packaging, gamepad mapping, and font
   glyph uploads are fixed; font glyphs use GL_LUMINANCE because vitaGL's GL_RED
   path dereferences a null conversion callback, and unpack alignment is left at
   4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** measure release startup and pacing from the new
-  timestamped `boot.log`, validate the editor bundle command, sweep two or three
+- **Remaining for v0.1:** validate the editor bundle command, sweep two or three
   real 2D projects, check motion/audio latency, and run the LuaJIT benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Install `vita-build-appimage/run19/vita-19-release-bundle.vpk` and compare
-     `vglInitExtended` and first-swap timings with run 18.
-  2. Bundle and run the editor command with `DEFOLD_VITA_ENGINE` set.
-  3. Sweep two or three small real 2D projects; record gaps as blockers.
-  4. Validate motion input, audio latency, and the LuaJIT benchmark.
-  5. Start Phase 4 hardening with the measured baselines.
+  1. Bundle and run the editor command with `DEFOLD_VITA_ENGINE` set.
+  2. Sweep two or three small real 2D projects; record gaps as blockers.
+  3. Validate motion input, audio latency, and the LuaJIT benchmark.
+  4. Start Phase 4 hardening with the measured baselines.
 
 Update this section whenever the current phase or next actions change.
 

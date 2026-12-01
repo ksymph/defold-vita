@@ -319,9 +319,12 @@ open; reporting begins after the first presented frame.
   use it together with `First presented frame` to separate graphics init from
   resource/texture loading. Release run 18 measured
   `[40 ms] calling vglInitExtended`, `[3564 ms] returned`, `[3624 ms]
-  OpenWindow done`, `[5660 ms] first SwapBuffers`. vitaGL's optional
-  splashscreen was the dominant cost, so the build now sets
-  `NO_SPLASHSCREEN=1`.
+  OpenWindow done`, `[5660 ms] first SwapBuffers`. Run 19 with
+  `NO_SPLASHSCREEN=1` still spends 3.58 s in `vglInitExtended` but reaches the
+  first swap at 4.69 s (`First presented frame after 4704 ms`), so the
+  splashscreen cost about 1 s after init, not inside it. The 3.5 s is
+  GXM/shader-patcher initialization and is accepted; do not chase it further.
+  Warm release pacing is unchanged at 59.9 fps (avg 16.68 ms, 4 draws).
 
 ### Shaders
 
