@@ -307,6 +307,8 @@ elseif(TARGET_PLATFORM MATCHES "x86_64-ps4|x86_64-ps5")
   list(APPEND ENGINE_COMMON_SOURCES "${ENGINE_SRC_DIR}/engine_ps4.cpp")
 elseif(TARGET_PLATFORM MATCHES "x86_64-xbone")
   list(APPEND ENGINE_COMMON_SOURCES "${ENGINE_SRC_DIR}/engine_xbox.cpp")
+elseif(TARGET_PLATFORM STREQUAL "armv7-vita")
+  list(APPEND ENGINE_COMMON_SOURCES "${ENGINE_SRC_DIR}/script/script_vita.cpp")
 endif()
 
 set(ENGINE_DEFINES)

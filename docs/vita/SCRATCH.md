@@ -12,13 +12,17 @@ short.
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
 - v0.1 close-out: complete. Motion, LuaJIT, real-project presentation, startup,
   textures, editor bundling, and the build gate are validated.
-- Phase 4: plan drafted in `ROADMAP.md`; no code changes yet. Start with the
-  repeat-run harness and memory characterization. Baselines are in
+- Phase 3.5: code complete. LiveArea assets/metadata, the full gamepad map, the
+  `vita` Lua module, the hardware demo, and `USER_GUIDE.md` are in. Run 23
+  passed: the merged engine renders and plays OGG audio.
+- Pending hardware run: `run24/vita-24-hardware-demo.vpk`. Check the LiveArea
+  art/title/version, every button and stick, front and rear touch separately and
+  together, accelerometer/gyro, and the Star Catcher game.
+- Phase 4: plan drafted in `ROADMAP.md`; start after the 3.5 hardware run. Begin
+  with the repeat-run harness and memory characterization. Baselines are in
   `KNOWLEDGE.md`; the bench project is `scripts/vita/bench/`.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
-  platforms use libnogg; see ADR-0015 for the split. The merged engine builds and
-  bundles; `run23/vita-23-merge-smoke.vpk` is waiting for a hardware smoke check
-  of rendering and OGG playback.
+  platforms use libnogg; see ADR-0015 for the split.
 
 ## Environment notes (local only)
 

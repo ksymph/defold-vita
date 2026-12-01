@@ -1,0 +1,92 @@
+touch_trigger {
+  input: TOUCH_MULTI
+  action: "touch"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_LEFT
+  action: "stick_left"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_RIGHT
+  action: "stick_right"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_UP
+  action: "stick_up"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_DOWN
+  action: "stick_down"
+}
+gamepad_trigger {
+  input: GAMEPAD_RSTICK_LEFT
+  action: "rstick_left"
+}
+gamepad_trigger {
+  input: GAMEPAD_RSTICK_RIGHT
+  action: "rstick_right"
+}
+gamepad_trigger {
+  input: GAMEPAD_RSTICK_UP
+  action: "rstick_up"
+}
+gamepad_trigger {
+  input: GAMEPAD_RSTICK_DOWN
+  action: "rstick_down"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_DOWN
+  action: "cross"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_RIGHT
+  action: "circle"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_LEFT
+  action: "square"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_UP
+  action: "triangle"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSHOULDER
+  action: "l1"
+}
+gamepad_trigger {
+  input: GAMEPAD_RSHOULDER
+  action: "r1"
+}
+gamepad_trigger {
+  input: GAMEPAD_BACK
+  action: "select"
+}
+gamepad_trigger {
+  input: GAMEPAD_START
+  action: "start"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_CLICK
+  action: "l3"
+}
+gamepad_trigger {
+  input: GAMEPAD_RSTICK_CLICK
+  action: "r3"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_LEFT
+  action: "dpad_left"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_RIGHT
+  action: "dpad_right"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_UP
+  action: "dpad_up"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_DOWN
+  action: "dpad_down"
+}

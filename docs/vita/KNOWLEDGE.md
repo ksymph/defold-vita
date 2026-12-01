@@ -236,8 +236,13 @@ collection from `app0:`. This is emulator validation only; it does not exercise
 ### Input
 
 - Map `SceCtrl` buttons and analog axes to Defold's joystick API.
-- Map front touch to Defold touch; rear touch can be ignored or added later.
-- Add a `platform: vita` mapping to `default.gamepads`.
+- Map front touch to Defold touch. Rear touch is exposed separately through
+  `vita.get_touch("rear")`; it is deliberately not merged into the standard
+  touch stream.
+- Add a `platform: vita` mapping to `default.gamepads`. Cross/Circle/Square/
+  Triangle map to `GAMEPAD_RPAD_DOWN/RIGHT/LEFT/UP`; Defold calls the face-button
+  cluster the "right pad". Earlier runs did not exercise these because the Vita
+  map only covered shoulders, D-pad, and stick clicks.
 - Set `input.use_accelerometer = 1` to enable `sceMotionStartSampling`. Samples
   arrive in `on_input` as `action_id == nil` with
   `action.source == hash("accelerometer")` and `acc_x`/`acc_y`/`acc_z`; the
@@ -246,6 +251,26 @@ collection from `app0:`. This is emulator validation only; it does not exercise
   Values are in m/s² (`acceleration * 9.80665`).
 - Keyboard/mouse APIs can return zero/false.
 - Safe area is the full 960×544 screen.
+
+### Vita Lua module
+
+`engine/engine/src/script/script_vita.cpp` registers a Vita-only `vita` module
+in the shared Lua state:
+
+- `vita.get_touch("front"|"rear")` returns an array of touches with `id`, `x`,
+  `y`, `u`, `v`, and `force`. `x`/`y` use the 960×544 bottom-left screen space;
+  `u`/`v` are normalized 0..1 with the same origin. The module starts sampling
+  for a panel on first use, so rear touch does not require a project setting.
+- `vita.get_motion()` returns `acceleration` (m/s²), `angular_velocity` (rad/s),
+  `orientation` (quaternion), and `timestamp`, or `nil` if sampling fails. It
+  starts motion sampling on first use, independently of `input.use_accelerometer`.
+- `vita.get_info()` returns `device` (`vita` or `vita_tv`), `model`, and
+  `firmware`. Firmware strings can be spoofed.
+- The module is registered only for `armv7-vita`; other platforms should guard
+  calls with `if vita and vita.get_motion then`.
+- Keep touch and motion reads on the main thread. `sceTouchPeek` and
+  `sceMotionGetState` are cheap and non-destructive, so polling every frame is
+  fine.
 
 ### Crash, profiler, debugger
 
@@ -449,9 +474,22 @@ Use the LuaJITVita port rather than disabling JIT.
 - Add `Platform.Armv7Vita` and `PlatformArchitectures.Vita`.
 - Add `OS_ID_VITA` to `graphics_ddf.proto`.
 - Add Vita to the GLES shader adapter mapping.
-- `VitaBundler` converts the engine ELF to `.velf`/`eboot.bin`, creates `param.sfo`
-  with `ATTRIBUTE2=12`, generates default LiveArea PNGs/template, and packs the
-  VPK. It requires the `VITASDK` tools on `PATH`/in `VITASDK`.
+- `VitaBundler` converts the engine ELF to `.velf`/`eboot.bin`, creates `param.sfo`,
+  writes LiveArea assets, and packs the VPK. It requires the `VITASDK` tools on
+  `PATH`/in `VITASDK`.
+- LiveArea project settings live in `[vita]`: `icon`,
+  `livearea_background`, `livearea_startup`, and `livearea_template`. Missing
+  images/templates fall back to generated placeholders. Custom images must match
+  128×128, 840×500, and 280×158; the bundler fails with a clear error otherwise.
+- LiveArea PNGs must be 8-bit indexed and non-interlaced. The bundler copies
+  already-indexed PNGs unchanged and converts ordinary PNGs to a 3-3-2 indexed
+  palette. Prefer supplying indexed art to avoid quantisation.
+- `vita.app_version` defaults to `project.version`, is normalized to `MM.mm`,
+  and is written as both `APP_VER` and `VERSION`. `vita.parental_level` is
+  written as `PARENTAL_LEVEL`; `ATTRIBUTE2=12` stays fixed.
+- `project.developer` and `project.publisher` are Defold metadata, not
+  `param.sfo` fields. Put them in LiveArea art or a custom template if they need
+  to be visible on the console.
 - The VPK contains `eboot.bin`, `param.sfo`, LiveArea assets, `game.projectc`,
   `game.arci`, `game.arcd`, and `game.dmanifest`.
 - Engine discovery: `<binary-output>/armv7-vita/dmengine`, `DEFOLD_VITA_ENGINE`,
@@ -543,7 +581,7 @@ pre-bundle validation command is the intended v1 design.
 | vitaGL version drift | Compiles but renders nothing | Pin the commit; verify include/lib paths |
 | `vglSwapBuffers` boolean misuse | Wrong dialog/vsync behavior | Boolean is common-dialog state; use `vglWaitVblankStart` for vsync |
 | `vglInitExtended` return misuse | Splash spins forever, engine reports window-open failure | It returns the resolution-fallback flag, not success; `GL_FALSE` is normal success |
-| 32-bit LiveArea PNGs | VPK install fails with `0x8010113D` | Write 8-bit indexed, non-interlaced PNGs at the required sizes (`icon0` 128x128, `bg0` 840x500, `startup` 280x158) |
+| 32-bit LiveArea PNGs | VPK install fails with `0x8010113D` | Supply 8-bit indexed, non-interlaced PNGs at the required sizes (`icon0` 128x128, `bg0` 840x500, `startup` 280x158). `VitaBundler` converts ordinary PNGs and rejects wrong sizes, but pre-indexed art avoids quantisation |
 | Manual VPK omits root resources | Materials/particles fail to load; game object instantiation fails | Include top-level `shader_*.spc`, `_generated_*.spritec`, and all compiled root files, or use `VitaBundler` |
 | `exclude_gles_sm100` default | `.spc` has no shader entries; `Unable to get a valid shader from a ShaderDesc` | Bob forces `LANGUAGE_GLES_SM100` for `OS_ID_VITA` regardless of the project setting |
 | `MAIN` audio port at 44.1 kHz | `sceAudioOutOpenPort` returns `0x80260008` | The MAIN port requires 48000 Hz; report 48 kHz from the device and let the mixer resample |
@@ -576,7 +614,8 @@ pre-bundle validation command is the intended v1 design.
   how to invalidate it across engine/game updates (vitaGL keys by source hash).
 - Best `vglInit*` memory thresholds for Defold's engine + game data.
 - Shader prewarm policy; the on-disk cache now covers warm launches.
-- Title ID, app name, and LiveArea asset defaults.
+- Whether to expose raw pad state or named actions for hardware diagnostics;
+  the demo uses named actions from `default.gamepads`.
 - Local engine artifact discovery path in Bob/editor.
 - Whether sockets/LiveUpdate and FFI are worth adding after v1.
 - Whether a future native GXM backend is justified by performance.

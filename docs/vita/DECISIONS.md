@@ -215,3 +215,42 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
   `NO_DEBUG=1` produced a black screen with only GUI text (run 8), so the cache
   build keeps the package's flags and only adds `HAVE_SHADER_CACHE=1`. Bump the
   cache path suffix when the vitaGL cache format or build flags change.
+
+## ADR-0017: Expose Vita-only hardware through a built-in `vita` Lua module
+
+- **Date:** 2026-12-01
+- **Status:** accepted
+- **Context:** Defold's standard input covers the gamepad, front touch, and
+  accelerometer, but not the rear touch panel or gyroscope. The HID shim only
+  reads touch device 0, and native extensions are blocked on Vita. Merging rear
+  touches into the front touch stream would require an offset-id convention and
+  would surprise existing touch controls.
+- **Decision:** Keep front touch on Defold's normal input path and add a
+  Vita-only built-in `vita` module in `engine/engine/src/script/script_vita.cpp`.
+  It exposes `get_touch("front"|"rear")`, `get_motion()`, and `get_info()`.
+  Rear touch and motion sampling start on first use, independently of the
+  project's `input.use_accelerometer` setting.
+- **Consequences:** Rear touch and gyro are explicit and cannot be confused with
+  front touch. Projects that also target other platforms must guard `vita`
+  calls. The module is registered only for `armv7-vita`; no shared HID or input
+  semantics change. `vita.get_touch` uses the 960×544 bottom-left screen space
+  used by Defold's input and GUI.
+
+## ADR-0018: Configure LiveArea assets and metadata from project settings
+
+- **Date:** 2026-12-01
+- **Status:** accepted
+- **Context:** The first bundler always wrote flat placeholder LiveArea art and
+  only set `TITLE_ID` and `ATTRIBUTE2=12`. A real project needs its own icon,
+  background, start image, template, and version metadata.
+- **Decision:** Add `[vita]` project settings for `app_version`,
+  `parental_level`, `icon`, `livearea_background`, `livearea_startup`, and
+  `livearea_template`. `VitaBundler` copies or generates the images, converts
+  ordinary PNGs to 8-bit indexed color, rejects wrong dimensions, and writes
+  `APP_VER`, `VERSION`, and `PARENTAL_LEVEL` to `param.sfo`. Missing assets still
+  fall back to generated placeholders.
+- **Consequences:** The editor project-settings form exposes the new keys through
+  `meta.properties`, while the CLI reads the same values. Custom LiveArea art is
+  reproducible. `project.developer` and `project.publisher` remain Defold
+  metadata because `param.sfo` has no matching fields; projects that want them
+  visible should put them in the LiveArea art or template.

@@ -14,6 +14,7 @@ project, will not be upstreamed, and is not an official Defold or Sony platform.
 
 | Document | Purpose |
 | --- | --- |
+| [USER_GUIDE.md](USER_GUIDE.md) | How to make, configure, build, and ship a Vita game |
 | [ROADMAP.md](ROADMAP.md) | Phases, current focus, next actions, acceptance criteria |
 | [KNOWLEDGE.md](KNOWLEDGE.md) | Durable technical facts, architecture notes, pitfalls |
 | [DECISIONS.md](DECISIONS.md) | Short architecture decision records (ADRs) |
@@ -25,8 +26,9 @@ starting work. Check `DECISIONS.md` before reopening a settled design question.
 ## Scope
 
 **v1 supports:** sprites, atlases, tilemaps, GUI, particle FX, bitmap/distance-field
-fonts, WAV/OGG audio, Box2D 2D physics, gamepad/touch/gyro input, simple 2D render
-targets, PVRTC/ETC1 textures, and LuaJIT with JIT enabled.
+fonts, WAV/OGG audio, Box2D 2D physics, gamepad/front-touch/rear-touch/motion
+input, simple 2D render targets, PVRTC/ETC1 textures, custom LiveArea assets and
+metadata, and LuaJIT with JIT enabled.
 
 **v1 blocks:** 3D models/meshes/rigs, PBR, 3D lighting/shadows, compute shaders,
 vector/SLUG fonts, instancing, MRT/float render targets, 3D physics, native
@@ -38,6 +40,8 @@ in [ROADMAP.md](ROADMAP.md).
 ## Documentation rules
 
 - Update `ROADMAP.md` after every meaningful change: status, next actions, blockers.
+- Keep `USER_GUIDE.md` current when a supported feature, setting, input, or
+  build step changes. It is the user-facing reference, not implementation notes.
 - Put durable findings and pitfalls in `KNOWLEDGE.md`. Do not leave them in scratch.
 - Record architecture or scope changes as an ADR in `DECISIONS.md`.
 - Use `SCRATCH.md` for investigations and rough notes. Promote useful content and
@@ -74,6 +78,8 @@ Suggested commit prefixes: `vita:` for port code, `build(vita):` for build chang
 | Graphics compatibility | `engine/graphics/src/opengl/` Vita branches |
 | LuaJIT patch | `external/luajit/vita.patch` |
 | Bob/editor integration | `com.dynamo.cr/.../vita/`, `VitaBundler.java`, bundle editor script |
+| Vita Lua module | `engine/engine/src/script/script_vita.cpp` |
+| Hardware demo | `scripts/vita/hardware-demo/` |
 | Port documentation | `docs/vita/` |
 
 Keep Vita-specific code in these locations. Avoid spreading `#ifdef` branches through

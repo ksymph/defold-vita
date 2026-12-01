@@ -14,8 +14,10 @@
 
 package com.dynamo.bob.pipeline;
 
+import com.dynamo.input.proto.Input.GamepadMapEntry;
 import com.dynamo.input.proto.Input.GamepadMapRuntime;
 import com.dynamo.input.proto.Input.GamepadMapsRuntime;
+import com.dynamo.input.proto.Input.GamepadType;
 import org.junit.Test;
 
 import java.io.File;
@@ -24,6 +26,7 @@ import java.nio.file.Files;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -49,6 +52,26 @@ public class GamepadBuilderTest {
             }
         }
         return null;
+    }
+
+    private static GamepadMapRuntime findMapping(GamepadMapsRuntime maps, String device) {
+        for (GamepadMapRuntime mapping : maps.getMappingsList()) {
+            if (mapping.getDevice().equals(device)) {
+                return mapping;
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasButtonMap(GamepadMapRuntime mapping, int input, int index) {
+        for (GamepadMapEntry entry : mapping.getMapList()) {
+            if (entry.getInput().getNumber() == input
+                    && entry.getType() == GamepadType.GAMEPAD_TYPE_BUTTON
+                    && entry.getIndex() == index) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Test
@@ -129,6 +152,30 @@ public class GamepadBuilderTest {
         } finally {
             gamepads.delete();
         }
+    }
+
+    // Verifies the shipping Vita gamepad map reaches every face button.
+    // Regression guard: the earlier map omitted RPAD, so Cross/Circle/Square/
+    // Triangle produced no actions even though the platform reported them.
+    @Test
+    public void testVitaDefaultMapsFaceButtons() throws Exception {
+        File defaultGamepads = repoFile("../../engine/engine/content/builtins/input/default.gamepads");
+
+        byte[] outputBytes = GamepadBuilder.compile(
+                defaultGamepads.getAbsolutePath(),
+                Files.readAllBytes(defaultGamepads.toPath()),
+                null,
+                null,
+                "armv7-vita");
+
+        GamepadMapsRuntime maps = GamepadMapsRuntime.parseFrom(outputBytes);
+        GamepadMapRuntime vita = findMapping(maps, "PS Vita Controller");
+        assertNotNull("Expected the PS Vita Controller mapping.", vita);
+        // GAMEPAD_RPAD_DOWN/RIGHT/LEFT/UP are the gamepad proto values 20/19/18/21.
+        assertTrue("Cross should map to RPAD_DOWN", hasButtonMap(vita, 20, 0));
+        assertTrue("Circle should map to RPAD_RIGHT", hasButtonMap(vita, 19, 1));
+        assertTrue("Square should map to RPAD_LEFT", hasButtonMap(vita, 18, 2));
+        assertTrue("Triangle should map to RPAD_UP", hasButtonMap(vita, 21, 3));
     }
 
     @Test

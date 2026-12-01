@@ -1847,6 +1847,9 @@ namespace dmEngine
             goto bail;
         }
         dmEngine::ScriptSysEngineInitialize(script_lib_context.m_LuaState, engine);
+#if defined(__vita__)
+        dmEngine::ScriptVitaInitialize(script_lib_context.m_LuaState);
+#endif
 
         // setup streaming for resource types, before we load the first collection
         SetupStreamingResourceTypes(engine);

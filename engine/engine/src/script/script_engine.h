@@ -22,6 +22,9 @@ namespace dmEngine
 {
     void ScriptSysEngineInitialize(lua_State* L, dmEngine::HEngine engine);
     void ScriptSysEngineFinalize(lua_State* L, dmEngine::HEngine engine);
+#if defined(__vita__)
+    void ScriptVitaInitialize(lua_State* L);
+#endif
 }
 
 #endif // #ifndef DM_SCRIPT_ENGINE_H

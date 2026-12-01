@@ -1,0 +1,12 @@
+script: "/main/hardware.gui_script"
+material: "/builtins/materials/gui.material"
+fonts {
+  name: "default"
+  font: "/builtins/fonts/default.font"
+}
+background_color {
+  x: 0.04
+  y: 0.06
+  z: 0.12
+  w: 1.0
+}

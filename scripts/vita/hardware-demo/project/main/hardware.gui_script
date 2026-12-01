@@ -1,0 +1,421 @@
+-- Vita Hardware Playground
+--
+-- Page 1 shows the raw state of the Vita inputs. Page 2 is a small game that
+-- uses the sticks, D-pad, face buttons, front touch, rear touch, and motion.
+-- Press START to switch pages.
+
+local C = {
+    text    = vmath.vector4(0.88, 0.92, 1.00, 1.0),
+    dim     = vmath.vector4(0.45, 0.55, 0.70, 1.0),
+    panel   = vmath.vector4(0.07, 0.10, 0.18, 1.0),
+    panel2  = vmath.vector4(0.11, 0.15, 0.26, 1.0),
+    off     = vmath.vector4(0.20, 0.26, 0.36, 1.0),
+    on      = vmath.vector4(0.20, 0.95, 0.45, 1.0),
+    accent  = vmath.vector4(0.20, 0.85, 0.95, 1.0),
+    rear    = vmath.vector4(0.75, 0.35, 0.95, 1.0),
+    star    = vmath.vector4(1.00, 0.82, 0.20, 1.0),
+}
+
+local GP_BUTTONS = {
+    { "cross", "Cross" }, { "circle", "Circle" },
+    { "square", "Square" }, { "triangle", "Triangle" },
+    { "l1", "L1" }, { "r1", "R1" },
+    { "select", "Select" }, { "start", "Start" },
+    { "l3", "L3" }, { "r3", "R3" },
+}
+
+local ACTION_NAMES = {}
+for _, name in ipairs({
+    "cross", "circle", "square", "triangle", "l1", "r1", "select", "start",
+    "l3", "r3", "dpad_left", "dpad_right", "dpad_up", "dpad_down" }) do
+    ACTION_NAMES[hash(name)] = name
+end
+
+local function new_box(self, x, y, w, h, color)
+    local node = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(w, h, 0))
+    gui.set_color(node, color)
+    table.insert(self.diag_nodes, node)
+    return node
+end
+
+local function new_text(self, x, y, text, w, h, color)
+    local node = gui.new_text_node(vmath.vector3(x, y, 0), text)
+    gui.set_size(node, vmath.vector3(w or 240, h or 18, 0))
+    gui.set_adjust_mode(node, gui.ADJUST_ZOOM)
+    gui.set_color(node, color or C.text)
+    table.insert(self.diag_nodes, node)
+    return node
+end
+
+local function new_game_box(self, x, y, w, h, color)
+    local node = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(w, h, 0))
+    gui.set_color(node, color)
+    table.insert(self.game_nodes, node)
+    return node
+end
+
+local function new_game_text(self, x, y, text, w, h, color)
+    local node = gui.new_text_node(vmath.vector3(x, y, 0), text)
+    gui.set_size(node, vmath.vector3(w or 240, h or 18, 0))
+    gui.set_adjust_mode(node, gui.ADJUST_ZOOM)
+    gui.set_color(node, color or C.text)
+    table.insert(self.game_nodes, node)
+    return node
+end
+
+local function build_diagnostics(self)
+    local title = new_text(self, 480, 520, "VITA HARDWARE PLAYGROUND", 520, 26, C.text)
+    gui.set_scale(title, vmath.vector3(1.35, 1.35, 1))
+    new_text(self, 480, 495, "Defold 2D runtime on PS Vita", 440, 18, C.dim)
+    new_text(self, 480, 17, "START: play  |  X: restart  |  SELECT: log state", 700, 18, C.dim)
+
+    -- Gamepad
+    new_box(self, 160, 272, 290, 430, C.panel)
+    new_text(self, 160, 474, "GAMEPAD", 220, 20, C.accent)
+
+    self.gp_indicator = {}
+    for i, button in ipairs(GP_BUTTONS) do
+        local column = (i - 1) % 2
+        local row = math.floor((i - 1) / 2)
+        local base_x = column == 0 and 20 or 150
+        local y = 438 - row * 26
+        self.gp_indicator[button[1]] = new_box(self, base_x + 10, y, 12, 12, C.off)
+        new_text(self, base_x + 80, y, button[2], 110, 18, C.text)
+    end
+
+    self.stick_text = new_text(self, 160, 296, "L stick  x +0.00  y +0.00", 270, 18, C.text)
+    self.rstick_text = new_text(self, 160, 271, "R stick  x +0.00  y +0.00", 270, 18, C.text)
+    self.dpad_text = new_text(self, 160, 236, "D-pad  U:0 D:0 L:0 R:0", 270, 18, C.text)
+
+    -- Front touch
+    new_box(self, 472, 400, 300, 190, C.panel)
+    new_text(self, 472, 480, "FRONT TOUCH", 260, 20, C.accent)
+    self.front_count = new_text(self, 472, 460, "0 touches", 260, 18, C.dim)
+    self.front_pad = { x = 472, y = 382, w = 270, h = 130 }
+    new_box(self, self.front_pad.x, self.front_pad.y, self.front_pad.w, self.front_pad.h, C.panel2)
+    self.front_dots = {}
+    for i = 1, 8 do
+        self.front_dots[i] = new_box(self, 0, 0, 12, 12, C.accent)
+        gui.set_enabled(self.front_dots[i], false)
+    end
+
+    -- Rear touch
+    new_box(self, 472, 175, 300, 230, C.panel)
+    new_text(self, 472, 275, "REAR TOUCH", 260, 20, C.rear)
+    self.rear_count = new_text(self, 472, 255, "0 touches", 260, 18, C.dim)
+    self.rear_pad = { x = 472, y = 155, w = 270, h = 150 }
+    new_box(self, self.rear_pad.x, self.rear_pad.y, self.rear_pad.w, self.rear_pad.h, C.panel2)
+    new_text(self, 388, 70, "REAR LEFT", 110, 16, C.dim)
+    new_text(self, 556, 70, "REAR RIGHT", 110, 16, C.dim)
+    self.rear_dots = {}
+    for i = 1, 8 do
+        self.rear_dots[i] = new_box(self, 0, 0, 12, 12, C.rear)
+        gui.set_enabled(self.rear_dots[i], false)
+    end
+
+    -- Motion
+    new_box(self, 790, 275, 300, 430, C.panel)
+    new_text(self, 790, 474, "MOTION", 220, 20, C.accent)
+    self.motion_text = new_text(self, 790, 440, "acc  x +0.00  y +0.00  z +0.00", 280, 18, C.text)
+    self.gyro_text = new_text(self, 790, 415, "gyro x +0.00  y +0.00  z +0.00", 280, 18, C.text)
+    self.info_text = new_text(self, 790, 390, "reading hardware...", 280, 18, C.dim)
+
+    new_box(self, 790, 285, 200, 160, C.panel2)
+    new_box(self, 790, 285, 180, 1, C.dim)
+    new_box(self, 790, 285, 1, 140, C.dim)
+    self.bubble = new_box(self, 790, 285, 14, 14, C.accent)
+end
+
+local function build_game(self)
+    new_game_box(self, 480, 280, 930, 480, C.panel)
+    local title = new_game_text(self, 480, 500, "STAR CATCHER", 420, 26, C.text)
+    gui.set_scale(title, vmath.vector3(1.35, 1.35, 1))
+    self.game_score = new_game_text(self, 250, 470, "Score 0    Lives 3", 350, 20, C.text)
+    new_game_text(self, 710, 470, "START: diagnostics   X: restart", 440, 18, C.dim)
+
+    self.rear_left_zone = new_game_box(self, 140, 82, 160, 36, C.off)
+    self.rear_right_zone = new_game_box(self, 820, 82, 160, 36, C.off)
+    new_game_text(self, 140, 82, "REAR LEFT", 130, 16, C.dim)
+    new_game_text(self, 820, 82, "REAR RIGHT", 130, 16, C.dim)
+
+    self.ship = new_game_box(self, 480, 128, 90, 18, C.accent)
+
+    self.stars = {}
+    for i = 1, 8 do
+        self.stars[i] = {
+            node = new_game_box(self, 0, 0, 16, 16, C.star),
+            x = 0,
+            y = 0,
+            speed = 100,
+        }
+    end
+
+    self.touch_marker = new_game_box(self, 0, 0, 18, 18, C.on)
+    gui.set_enabled(self.touch_marker, false)
+    self.game_over_text = new_game_text(self, 480, 300, "GAME OVER - PRESS X", 520, 30, C.star)
+    gui.set_enabled(self.game_over_text, false)
+end
+
+local function respawn_star(self, star, initial)
+    star.x = 80 + math.random() * 800
+    star.y = initial and (200 + math.random() * 280) or (470 + math.random() * 30)
+    star.speed = 100 + math.random() * 90
+    gui.set_position(star.node, vmath.vector3(star.x, star.y, 0))
+end
+
+local function reset_game(self)
+    self.score = 0
+    self.lives = 3
+    self.ship_x = 480
+    self.game_over = false
+    gui.set_enabled(self.game_over_text, false)
+    for _, star in ipairs(self.stars) do
+        respawn_star(self, star, true)
+    end
+    gui.set_text(self.game_score, "Score 0    Lives 3")
+end
+
+local function set_mode(self, mode)
+    self.mode = mode
+    local diagnostics = mode == "diag"
+    for _, node in ipairs(self.diag_nodes) do
+        gui.set_enabled(node, diagnostics)
+    end
+    for _, node in ipairs(self.game_nodes) do
+        gui.set_enabled(node, not diagnostics)
+    end
+    if not diagnostics then
+        reset_game(self)
+    end
+    print("Vita demo: mode " .. mode)
+end
+
+local function update_touch_log(prefix, touches, previous)
+    local seen = {}
+    for _, touch in ipairs(touches) do
+        seen[touch.id] = true
+        if not previous[touch.id] then
+            print(string.format("Vita demo: %s touch id=%d u=%.2f v=%.2f force=%d",
+                prefix, touch.id, touch.u, touch.v, touch.force))
+        end
+    end
+    for id in pairs(previous) do
+        if not seen[id] then
+            print(string.format("Vita demo: %s touch id=%d ended", prefix, id))
+        end
+    end
+    return seen
+end
+
+local function update_touch_dots(self, dots, pad, touches)
+    for i, node in ipairs(dots) do
+        local touch = touches[i]
+        if touch then
+            gui.set_enabled(node, true)
+            local x = pad.x - pad.w * 0.5 + touch.u * pad.w
+            local y = pad.y - pad.h * 0.5 + touch.v * pad.h
+            gui.set_position(node, vmath.vector3(x, y, 0))
+        else
+            gui.set_enabled(node, false)
+        end
+    end
+end
+
+local function update_diagnostics(self, dt)
+    for _, button in ipairs(GP_BUTTONS) do
+        gui.set_color(self.gp_indicator[button[1]], self.btn[button[1]] and C.on or C.off)
+    end
+
+    gui.set_text(self.stick_text, string.format("L stick  x %+.2f  y %+.2f", self.stick_lx, self.stick_ly))
+    gui.set_text(self.rstick_text, string.format("R stick  x %+.2f  y %+.2f", self.stick_rx, self.stick_ry))
+    gui.set_text(self.dpad_text, string.format("D-pad  U:%d D:%d L:%d R:%d",
+        self.btn.dpad_up and 1 or 0,
+        self.btn.dpad_down and 1 or 0,
+        self.btn.dpad_left and 1 or 0,
+        self.btn.dpad_right and 1 or 0))
+
+    gui.set_text(self.front_count, string.format("%d touch%s", #self.front_touches,
+        #self.front_touches == 1 and "" or "es"))
+    gui.set_text(self.rear_count, string.format("%d touch%s", #self.rear_touches,
+        #self.rear_touches == 1 and "" or "es"))
+    update_touch_dots(self, self.front_dots, self.front_pad, self.front_touches)
+    update_touch_dots(self, self.rear_dots, self.rear_pad, self.rear_touches)
+
+    if self.motion then
+        local a = self.motion.acceleration
+        local g = self.motion.angular_velocity
+        gui.set_text(self.motion_text, string.format("acc  %+6.2f %+6.2f %+6.2f", a.x, a.y, a.z))
+        gui.set_text(self.gyro_text, string.format("gyro %+6.2f %+6.2f %+6.2f", g.x, g.y, g.z))
+        local bx = 790 + math.max(-70, math.min(70, a.x * 8))
+        local by = 285 + math.max(-60, math.min(60, a.y * 8))
+        gui.set_position(self.bubble, vmath.vector3(bx, by, 0))
+
+        self.acc_count = self.acc_count + 1
+        if self.acc_count % 60 == 0 then
+            print(string.format("Vita demo: acc %.2f %.2f %.2f gyro %.2f %.2f %.2f",
+                a.x, a.y, a.z, g.x, g.y, g.z))
+        end
+    else
+        gui.set_text(self.motion_text, "motion unavailable")
+        gui.set_text(self.gyro_text, "gyro unavailable")
+    end
+end
+
+local function update_game(self, dt)
+    if self.game_over then
+        return
+    end
+
+    local move = self.stick_lx
+    if self.btn.dpad_left then move = -1 end
+    if self.btn.dpad_right then move = 1 end
+    self.ship_x = self.ship_x + move * 480 * dt
+
+    if self.motion then
+        self.ship_x = self.ship_x + self.motion.acceleration.x * 8 * dt
+    end
+
+    local rear_direction = 0
+    for _, touch in ipairs(self.rear_touches) do
+        if touch.u < 0.33 then rear_direction = rear_direction - 1 end
+        if touch.u > 0.67 then rear_direction = rear_direction + 1 end
+    end
+    self.ship_x = self.ship_x + rear_direction * 700 * dt
+
+    if #self.front_touches > 0 then
+        self.ship_x = self.front_touches[1].x
+    end
+    self.ship_x = math.max(65, math.min(895, self.ship_x))
+    gui.set_position(self.ship, vmath.vector3(self.ship_x, 128, 0))
+
+    gui.set_color(self.rear_left_zone, rear_direction < 0 and C.rear or C.off)
+    gui.set_color(self.rear_right_zone, rear_direction > 0 and C.rear or C.off)
+
+    if #self.front_touches > 0 then
+        local touch = self.front_touches[1]
+        gui.set_enabled(self.touch_marker, true)
+        gui.set_position(self.touch_marker, vmath.vector3(touch.x, touch.y, 0))
+    else
+        gui.set_enabled(self.touch_marker, false)
+    end
+
+    local tilt = self.motion and self.motion.acceleration.x or 0
+    for _, star in ipairs(self.stars) do
+        star.y = star.y - star.speed * dt
+        star.x = math.max(60, math.min(900, star.x + tilt * 10 * dt))
+
+        if star.y < 150 and math.abs(star.x - self.ship_x) < 55 then
+            self.score = self.score + 1
+            respawn_star(self, star, false)
+        elseif star.y < 60 then
+            self.lives = self.lives - 1
+            if self.lives <= 0 then
+                self.game_over = true
+                gui.set_enabled(self.game_over_text, true)
+            end
+            respawn_star(self, star, false)
+        end
+
+        gui.set_position(star.node, vmath.vector3(star.x, star.y, 0))
+    end
+
+    gui.set_text(self.game_score, string.format("Score %d    Lives %d",
+        self.score, math.max(self.lives, 0)))
+end
+
+function init(self)
+    math.randomseed(os.time())
+    msg.post(".", "acquire_input_focus")
+
+    self.diag_nodes = {}
+    self.game_nodes = {}
+    self.btn = {}
+    self.stick_lx = 0
+    self.stick_ly = 0
+    self.stick_rx = 0
+    self.stick_ry = 0
+    self.front_touches = {}
+    self.rear_touches = {}
+    self.rear_seen = {}
+    self.motion = nil
+    self.acc_count = 0
+    self.score = 0
+    self.lives = 3
+    self.ship_x = 480
+    self.game_over = false
+
+    build_diagnostics(self)
+    build_game(self)
+
+    local info = vita.get_info()
+    gui.set_text(self.info_text, string.format("%s  firmware %s",
+        info.device, info.firmware))
+    print(string.format("Vita demo: %s firmware %s", info.device, info.firmware))
+
+    set_mode(self, "diag")
+end
+
+function update(self, dt)
+    self.front_touches = vita.get_touch("front")
+    self.rear_touches = vita.get_touch("rear")
+    self.rear_seen = update_touch_log("rear", self.rear_touches, self.rear_seen)
+    self.motion = vita.get_motion()
+
+    if self.mode == "diag" then
+        update_diagnostics(self, dt)
+    else
+        update_game(self, dt)
+    end
+end
+
+function on_input(self, action_id, action)
+    if action_id == hash("touch") then
+        for _, touch in ipairs(action.touch or {}) do
+            if touch.pressed then
+                print(string.format("Vita demo: front touch id=%d x=%d y=%d", touch.id, touch.x, touch.y))
+            elseif touch.released then
+                print(string.format("Vita demo: front touch id=%d ended", touch.id))
+            end
+        end
+        return
+    end
+
+    local name = ACTION_NAMES[action_id]
+    if name then
+        if action.pressed then
+            self.btn[name] = true
+            print("Vita demo: " .. name .. " pressed")
+            if name == "start" then
+                set_mode(self, self.mode == "diag" and "game" or "diag")
+            elseif name == "cross" and self.mode == "game" and self.game_over then
+                reset_game(self)
+            elseif name == "select" then
+                print(string.format("Vita demo: state mode=%s score=%d lives=%d",
+                    self.mode, self.score or 0, self.lives or 0))
+            end
+        elseif action.released then
+            self.btn[name] = false
+            print("Vita demo: " .. name .. " released")
+        end
+        return
+    end
+
+    local value = action.value or 0
+    if action_id == hash("stick_left") then
+        self.stick_lx = -value
+    elseif action_id == hash("stick_right") then
+        self.stick_lx = value
+    elseif action_id == hash("stick_up") then
+        self.stick_ly = value
+    elseif action_id == hash("stick_down") then
+        self.stick_ly = -value
+    elseif action_id == hash("rstick_left") then
+        self.stick_rx = -value
+    elseif action_id == hash("rstick_right") then
+        self.stick_rx = value
+    elseif action_id == hash("rstick_up") then
+        self.stick_ry = value
+    elseif action_id == hash("rstick_down") then
+        self.stick_ry = -value
+    end
+end

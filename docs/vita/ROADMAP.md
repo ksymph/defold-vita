@@ -24,47 +24,27 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 4 — Performance/hardening (planned)
-- **Last updated:** 2026-11-30
-- **Done:** Phases 1–3 code-complete. Every v0.1 feature class is validated on
-  hardware: sprites, tilemaps, GUI and DF fonts, particles, OGG audio, gamepad,
-  front touch, and shader caching. The scene holds 59.9–60.1 fps (avg 16.68 ms,
-  p99 16.84 ms, no drops) with 4 draw calls and about 94 MiB free. The
-  cache-enabled vitaGL holds 12 shader files, cuts the warm first frame to
-  4.7 s, and removes the 12.3 s scene-load stall. The compressed-texture path
-  now initializes BasisU on the main thread before resource jobs, and the
-  transcoder is built with PVRTC1 support; run 14 crashed because the main and
-  worker threads raced on the function-local static guard. Run 15 no longer
-  crashed and rendered correctly, but selected ETC2; vitaGL decodes ETC2 to
-  uncompressed RGBA in software. Runs 16-17 disabled all ETC2 detection paths,
-  and run 17 selected PVRTC4 with acceptable slight blur and no block
-  artifacts. Release run 18 reaches the first frame in 5.7 s; timestamped
-  `boot.log` shows `vglInitExtended` taking 3.5 s and the first swap at 5.66 s.
-  Run 19 with `NO_SPLASHSCREEN=1` keeps the same 3.58 s init but reaches the
-  first swap at 4.69 s (first frame 4704 ms) and holds 59.9 fps. Startup
-  optimization is pinned here; the remaining 3.5 s is GXM init and is accepted.
-  Three MIT 2D tutorial projects (side-scroller, astronaut, platformer) validate,
-  build, and bundle unchanged; the only findings are display-size warnings,
-  the shared default title id, and desktop-oriented input bindings. The Vita gate
-  now also runs on a plain `build`, not just `bundle` and `--validate-only`.
-  Run 20 confirmed accelerometer samples while tilting the console. Run 21
-  confirmed JIT is on, with 3.89x (`fib`) and 7.89x (`mandelbrot`) speedups over
-  the interpreter. Run 22 confirmed the 960x640 platformer presents correctly.
-  Install, LiveArea, root shader/resource packaging, gamepad mapping, and font
-  glyph uploads are fixed; font glyphs use GL_LUMINANCE because vitaGL's GL_RED
-  path dereferences a null conversion callback, and unpack alignment is left at
-  4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** none. Audio latency was checked qualitatively (the
-  one-second tone plays without a noticeable delay); no numeric latency was
-  captured. 1280x720/1280x768 presentation is still unverified.
-- **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
-  rejects the audio port, so it cannot validate shaders or sound.
+- **Phase:** 3.5 — Vita features (implementation complete, hardware check
+  pending)
+- **Last updated:** 2026-12-01
+- **Done:** Phases 1–3 code-complete and validated on hardware. The v0.1 scene
+  holds 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no drops) with 4 draw calls
+  and about 94 MiB free; startup is 4.7 s warm with a 3.5 s `vglInitExtended`.
+  Phase 3.5 now adds custom LiveArea assets and metadata, the full Vita gamepad
+  map (including face buttons), a Vita-only `vita` Lua module for front/rear
+  touch and gyro, and the `scripts/vita/hardware-demo/` project. The demo
+  validates, builds, and bundles with Bob; the bundled VPK contains indexed
+  LiveArea PNGs and `APP_VER`/`VERSION`/`PARENTAL_LEVEL` in `param.sfo`.
+- **Remaining for 3.5:** run the demo on hardware and verify the LiveArea art,
+  all buttons and sticks, front/rear touch independently and together, and
+  accelerometer/gyro readings. Fix anything the run exposes.
+- **Blockers:** None. Vita3K cannot check shaders or audio, so the hardware run
+  is required.
 - **Next actions:**
-  1. Build the repeat-run measurement harness described in the Phase 4 plan.
-  2. Characterize memory across cold launches and a long idle run.
-  3. Record the first Phase 4 baseline before changing behavior.
-  4. Keep startup, texture, and JIT policies pinned unless a measured regression
-     appears.
+  1. Install `scripts/vita/hardware-demo/` on hardware and record the run.
+  2. Check every gamepad input, the front and rear touch panels, and motion.
+  3. Verify the LiveArea icon, background, start image, title, and version.
+  4. Close Phase 3.5, then start the Phase 4 measurement harness.
 
 Update this section whenever the current phase or next actions change.
 
@@ -76,8 +56,9 @@ Update this section whenever the current phase or next actions change.
 | 1 — Headless engine | Done | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` (Vita3K) |
 | 2 — 2D runtime | Done | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke at 60 fps (run 6): avg 16.68 ms, p99 16.84 ms, no drops |
 | 3 — Tooling | Done | Bob platform, Vita bundler, editor command, validator | CLI and editor option set validated end to end; real 2D projects build and bundle |
+| 3.5 — Vita features | In progress | LiveArea assets/metadata, complete gamepad map, rear touch, gyro, hardware demo | Demo validates on hardware; all inputs work independently and together |
 | 4 — Performance/hardening | Planned | Measurement harness, memory/frame-pacing/startup guards, texture and audio tuning | Plan in this file; stable 60 fps, bounded memory, repeatable first/subsequent runs |
-| 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after v0.1 is solid |
+| 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after Phase 4 is solid |
 
 ## Workstreams
 
@@ -178,6 +159,56 @@ Update this section whenever the current phase or next actions change.
   (rendering blocked on `libshacccg.suprx`).
 - [x] Add `scripts/vita/smoke/` and a packaging test checklist.
 - [x] Validate the 2D smoke scene on hardware (run 5: rendering, gamepad, touch).
+
+## Phase 3.5 — Vita features (in progress)
+
+Goal: finish the Vita-specific presentation and hardware surface. Keep the
+port a 2D shim; expose hardware directly instead of emulating other platforms.
+
+**Workstreams**
+
+1. **LiveArea and metadata**
+   - [x] Add `vita.app_version`, `vita.parental_level`, `vita.icon`,
+     `vita.livearea_background`, `vita.livearea_startup`, and
+     `vita.livearea_template` to `meta.properties`.
+   - [x] Copy or generate the LiveArea images, convert ordinary PNGs to 8-bit
+     indexed, and reject wrong sizes with a clear error.
+   - [x] Write `APP_VER`, `VERSION`, and `PARENTAL_LEVEL` to `param.sfo`.
+   - [x] Ship a custom LiveArea in the hardware demo.
+   - [ ] Verify the installed demo in the LiveArea on hardware.
+2. **Input and sensors**
+   - [x] Map Cross/Circle/Square/Triangle to `GAMEPAD_RPAD_*` in the default
+     Vita gamepad map; earlier runs only exercised shoulders and the D-pad.
+   - [x] Add the `vita` Lua module: `get_touch("front"|"rear")`,
+     `get_motion()`, and `get_info()`.
+   - [x] Start rear touch sampling independently of the front panel and keep
+     both streams separate.
+   - [ ] Verify every button, both sticks, the D-pad, front touch, rear touch,
+     and motion on hardware.
+3. **Demo project**
+   - [x] Add `scripts/vita/hardware-demo/` with an input diagnostics page,
+     input logging, a Star Catcher game using every input, and LiveArea assets.
+   - [x] Validate, build, and bundle the demo with Bob.
+   - [ ] Run it on hardware and record the result in `KNOWLEDGE.md`.
+4. **Documentation**
+   - [x] Add `USER_GUIDE.md` for people making a Vita game.
+   - [x] Update `README.md`, `KNOWLEDGE.md`, and `DECISIONS.md`.
+   - [ ] Update the guide after the hardware run.
+
+**Acceptance criteria**
+
+- The demo VPK installs and shows the custom icon, background, start image,
+  title, and version.
+- All ten gamepad buttons, both sticks, and the D-pad report correctly.
+- Front and rear touch are reported separately, including when used together.
+- Accelerometer and gyro values change while tilting; orientation is usable.
+- The Star Catcher game can be played with the stick/D-pad, front touch, rear
+  touch, and tilt.
+- The diagnostics page and `log.txt` show the same input events.
+- Existing 2D projects still validate, build, and bundle.
+
+**Out of scope:** 3D, compute, vector fonts, native extensions/FFI, networking,
+LiveUpdate, and a native GXM renderer.
 
 ## Phase 4 — Performance and hardening (planned)
 
