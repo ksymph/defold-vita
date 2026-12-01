@@ -25,6 +25,9 @@ short.
 - Host build environment: `defold-vita-misc/vita-build/env.sh`. `VITA_MISC`
   points at `defold-vita-misc`, which holds the build trees, test-run VPKs, and
   the pinned vitaGL source (`vitaGL/`).
+- Git remotes: `origin` is `defold/defold` (upstream), `fork` is
+  `ksymph/defold-vita`; `dev` tracks `fork/dev`. Fetch `origin/dev` and merge it
+  into `dev` to take upstream changes.
 - Host builds use a downloaded glibc sysroot + LLVM clang because this sandbox
   has no system compiler or headers.
 - 32-bit host tools (LuaJIT generator) run through `qemu-i386` via
