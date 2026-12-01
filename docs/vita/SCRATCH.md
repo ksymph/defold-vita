@@ -12,9 +12,9 @@ short.
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
 - v0.1 close-out: project sweep done (three MIT 2D projects build and bundle);
   plain `build` now runs the Vita gate. Smoke run 20 adds accelerometer logging.
-- Pending hardware: run 20 motion bundle
-  (`~/vita-build-appimage/run20/vita-20-motion-bundle.vpk`), the LuaJIT bench
-  (`/tmp/opencode/vita_luajit_bench.vpk`), and one swept project VPK; read
+- Pending hardware: `run20/vita-20-motion-bundle.vpk` (motion + audio),
+  `run21/vita-21-luajit-bench.vpk` (LuaJIT numbers), and
+  `run22/vita-22-platformer.vpk` (real project presentation); read
   `ux0:data/Defold/log.txt`.
 - Phase 4: performance/hardening after the close-out measurements.
 
