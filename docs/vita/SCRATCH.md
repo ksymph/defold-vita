@@ -12,8 +12,9 @@ short.
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
 - v0.1 close-out: complete. Motion, LuaJIT, real-project presentation, startup,
   textures, editor bundling, and the build gate are validated.
-- Phase 4: performance/hardening next. Baselines are in `KNOWLEDGE.md` and the
-  bench project is `scripts/vita/bench/`.
+- Phase 4: plan drafted in `ROADMAP.md`; no code changes yet. Start with the
+  repeat-run harness and memory characterization. Baselines are in
+  `KNOWLEDGE.md`; the bench project is `scripts/vita/bench/`.
 - Phase 4: performance/hardening after the close-out measurements.
 
 ## Environment notes (local only)

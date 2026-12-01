@@ -24,7 +24,7 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 3 — Tooling (done; v0.1 validated, ready for Phase 4)
+- **Phase:** 4 — Performance/hardening (planned)
 - **Last updated:** 2026-11-30
 - **Done:** Phases 1–3 code-complete. Every v0.1 feature class is validated on
   hardware: sprites, tilemaps, GUI and DF fonts, particles, OGG audio, gamepad,
@@ -60,9 +60,10 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Start Phase 4 hardening with the measured baselines.
-  2. Use `scripts/vita/bench/` for script-performance changes.
-  3. Keep the startup and texture policies pinned unless a measured regression
+  1. Build the repeat-run measurement harness described in the Phase 4 plan.
+  2. Characterize memory across cold launches and a long idle run.
+  3. Record the first Phase 4 baseline before changing behavior.
+  4. Keep startup, texture, and JIT policies pinned unless a measured regression
      appears.
 
 Update this section whenever the current phase or next actions change.
@@ -75,7 +76,7 @@ Update this section whenever the current phase or next actions change.
 | 1 — Headless engine | Done | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` (Vita3K) |
 | 2 — 2D runtime | Done | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke at 60 fps (run 6): avg 16.68 ms, p99 16.84 ms, no drops |
 | 3 — Tooling | Done | Bob platform, Vita bundler, editor command, validator | CLI and editor option set validated end to end; real 2D projects build and bundle |
-| 4 — Performance/hardening | Not started | JIT tuning, shader cache/prewarm, memory and texture tuning | Stable 60 fps, no leaks, repeatable first/subsequent runs |
+| 4 — Performance/hardening | Planned | Measurement harness, memory/frame-pacing/startup guards, texture and audio tuning | Plan in this file; stable 60 fps, bounded memory, repeatable first/subsequent runs |
 | 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after v0.1 is solid |
 
 ## Workstreams
@@ -175,6 +176,75 @@ Update this section whenever the current phase or next actions change.
   (rendering blocked on `libshacccg.suprx`).
 - [x] Add `scripts/vita/smoke/` and a packaging test checklist.
 - [x] Validate the 2D smoke scene on hardware (run 5: rendering, gamepad, touch).
+
+## Phase 4 — Performance and hardening (planned)
+
+Goal: make the validated v0.1 behavior repeatable. Measure first; change a
+behavior only when a baseline shows a problem. No new feature classes.
+
+**Baselines to protect**
+
+- Smoke scene: 59.9–60.1 fps, avg 16.68 ms, p99 about 16.8 ms, no drops,
+  4 draw calls, about 94 MiB free user memory.
+- Startup: `vglInitExtended` 3.5 s, warm first frame 4.7 s.
+- Textures: PVRTC4 for large RGBA, ETC1 for RGB, RGBA fallback otherwise.
+- LuaJIT: `jit=on`, 3.89x fib, 7.89x mandelbrot over the interpreter.
+- Audio: 48 kHz, one blocking grain.
+
+**Workstreams**
+
+1. **Measurement harness**
+   - Add a repeat-run script or checklist that preserves `boot.log`, `log.txt`,
+     and the `perf` lines under an incrementing `runN/` directory.
+   - Define pass/fail thresholds from the baselines above before tuning.
+2. **Memory**
+   - Characterize the `mallinfo` heap drift over a long idle run and repeated
+     cold launches. Distinguish a leak from allocator retention.
+   - Track `free_kib`, `heap_kib used`, and `vglMemFree` per run; investigate
+     any monotonic growth.
+3. **Frame pacing**
+   - Run the smoke scene for 10 minutes and inspect p99, max, slow, and drop
+     counters. Investigate frames above 20 ms.
+   - Keep the draw-call count at 4.
+4. **Startup and shader cache**
+   - Guardrail only: warm first frame ≤ 5.0 s and no cache errors.
+   - Verify recovery from a missing or partially written cache.
+   - Bump the `shader_cache_v1` suffix if the format or build flags change.
+5. **Textures**
+   - Add a representative 256x256 atlas to the smoke scene or a separate
+     project; compare PVRTC4 against RGBA on it.
+   - Keep UI, fonts, and small/high-frequency textures uncompressed with
+     path-based profiles.
+   - Consider offline PVRTC generation in Bob only if runtime transcode cost or
+     quality demands it.
+6. **Audio**
+   - Record the grain size and the resulting latency; listen for underruns over
+     a long run.
+   - Change the grain or buffering only with a measured latency or glitch
+     improvement.
+7. **Lifecycle and stability**
+   - Test suspend/resume, repeated launches, VPK reinstall, and a low-memory
+     launch. Confirm the scene recovers without a restart.
+8. **Tooling**
+   - Keep `scripts/vita/bench/` and the real-project list as regression inputs.
+   - Add a scripted validate/build/bundle check for the smoke project.
+
+**Acceptance criteria**
+
+- 10-minute smoke run: 59.9–60.1 fps, p99 ≤ 17.0 ms, no dropped frames,
+  4 draw calls.
+- 10 cold launches: free user memory stays within 2 MiB of the first launch and
+  the heap does not grow without bound; document the observed allocator
+  behaviour.
+- Warm first frame ≤ 5.0 s; cold-cache and corrupt-cache launches still recover.
+- No audio underruns or glitches in 10 minutes; grain latency documented.
+- Representative texture passes visual review; large atlases stay compressed and
+  only UI, fonts, and small/high-frequency textures use RGBA.
+- Suspend/resume and relaunch pass.
+- `ROADMAP.md`, `KNOWLEDGE.md`, and `SCRATCH.md` reflect the final baselines.
+
+**Out of scope:** native GXM backend, 3D, networking/LiveUpdate, FFI and native
+extensions, vector fonts.
 
 ## Parked ideas
 
