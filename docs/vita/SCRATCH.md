@@ -16,7 +16,9 @@ short.
   repeat-run harness and memory characterization. Baselines are in
   `KNOWLEDGE.md`; the bench project is `scripts/vita/bench/`.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
-  platforms use libnogg; see ADR-0015 for the split.
+  platforms use libnogg; see ADR-0015 for the split. The merged engine builds and
+  bundles; `run23/vita-23-merge-smoke.vpk` is waiting for a hardware smoke check
+  of rendering and OGG playback.
 
 ## Environment notes (local only)
 
