@@ -36,6 +36,7 @@
 #include <dlib/array.h>
 #include <dlib/dstrings.h>
 #include <dlib/log.h>
+#include <dlib/time.h>
 
 #include "window.hpp"
 #include "platform_window_constants.h"
@@ -55,11 +56,19 @@
 // It is safe to leave in release builds: failures are ignored.
 static void VitaBootLog(const char* format, ...)
 {
-    char buffer[512];
+    static uint64_t boot_start = 0;
+    uint64_t now = dmTime::GetMonotonicTime();
+    if (boot_start == 0)
+        boot_start = now;
+
+    char message[480];
     va_list args;
     va_start(args, format);
-    vsnprintf(buffer, sizeof(buffer), format, args);
+    vsnprintf(message, sizeof(message), format, args);
     va_end(args);
+
+    char buffer[512];
+    dmSnPrintf(buffer, sizeof(buffer), "[%u ms] %s", (unsigned)((now - boot_start) / 1000), message);
 
     sceIoMkdir("ux0:data", 0777);
     sceIoMkdir("ux0:data/Defold", 0777);

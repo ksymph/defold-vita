@@ -307,9 +307,16 @@ open; reporting begins after the first presented frame.
   black sprite atlas, and tilemap tile index 0. Runs 10-13 use a bright
   checkerboard atlas, tile 1 in a 2x2 block, a dark blue clear color, and a
   one-second tone.
+- Run 17 selects hardware PVRTC4 for the square atlases (the `Transcoding:`
+  log reports format 11). The 64x64 checkerboard shows slight blur but no block
+  artifacts; that is accepted. It is a worst-case quality test, so do not tune
+  formats against it alone.
 - Free user memory is about 94 MiB. `mallinfo` heap use drifts upward while free
   system memory stays flat; the 1 s report interval did not change the rate.
   Track a longer idle run before calling it a leak.
+- `boot.log` prefixes each stage with milliseconds since the first boot entry;
+  use it together with `First presented frame` to separate graphics init from
+  resource/texture loading.
 
 ### Shaders
 
