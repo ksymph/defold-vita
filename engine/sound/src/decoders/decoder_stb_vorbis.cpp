@@ -297,9 +297,10 @@ namespace dmSoundCodec
         delete streamInfo;
     }
 
-    static void StbVorbisGetInfo(HDecodeStream stream, struct Info* out)
+    static Result StbVorbisGetInfo(HDecodeStream stream, struct Info* out)
     {
         *out = ((DecodeStreamInfo *)stream)->m_Info;
+        return RESULT_OK;
     }
 
     static int64_t StbVorbisGetInternalPos(HDecodeStream stream)

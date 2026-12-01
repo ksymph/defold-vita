@@ -375,18 +375,20 @@ target_link_libraries(engine_release PUBLIC engine_service_null)
 
 defold_feature_enabled(box2dv3 ENGINE_WITH_BOX2DV3)
 defold_feature_enabled(font_layout ENGINE_WITH_FONT_LAYOUT)
-defold_feature_enabled(simd ENGINE_WITH_SIMD)
 
 defold_get_gamesys_libraries(ENGINE_GAMESYS_LIBS)
 defold_get_font_gen_library(ENGINE_FONT_GEN_LIB)
 defold_get_font_libraries(ENGINE_FONT_LIBS)
 
-set(ENGINE_SOUND_LIBS sound decoder_wav decoder_ogg)
-if(WITH_OPENAL)
-  set(ENGINE_SOUND_LIBS sound_openal decoder_wav decoder_ogg)
-elseif(TARGET_PLATFORM MATCHES "^(wasm-web|wasm_pthread-web)$" AND NOT ENGINE_WITH_SIMD)
-  set(ENGINE_SOUND_LIBS sound_nosimd decoder_wav decoder_ogg)
+defold_get_sound_libraries(ENGINE_SOUND_LIBS ENGINE_VORBIS_LIB)
+if(TARGET_PLATFORM STREQUAL "armv7-vita")
+  # Vita has one stb_vorbis decoder and no separate SIMD/non-SIMD variant.
+  set(ENGINE_VORBIS_LIB decoder_ogg)
 endif()
+if(WITH_OPENAL)
+  set(ENGINE_SOUND_LIBS sound_openal)
+endif()
+list(APPEND ENGINE_SOUND_LIBS decoder_wav ${ENGINE_VORBIS_LIB})
 if(WITH_OPUS)
   list(APPEND ENGINE_SOUND_LIBS opus decoder_opus)
 endif()
@@ -402,11 +404,6 @@ if(TARGET_PLATFORM MATCHES "android")
     list(APPEND ENGINE_EXTRA_LIBS c++_static)
   endif()
 endif()
-if(NOT TARGET_PLATFORM_OS STREQUAL "win32" AND
-   NOT TARGET_PLATFORM MATCHES "^(arm64-nx64|wasm-web|wasm_pthread-web|x86_64-ps4|x86_64-ps5|x86_64-xbone|armv7-vita)$")
-  list(APPEND ENGINE_EXTRA_LIBS tremolo)
-endif()
-
 set(ENGINE_RESOURCE_SYMBOLS
   ResourceTypeGameObject ResourceTypeCollection ResourceTypeScript ResourceTypeLua
   ResourceTypeAnim ResourceTypeAnimationSet ResourceTypeGui ResourceTypeGuiScript ResourceTypeParticleFX ResourceTypeTileMap
@@ -422,10 +419,10 @@ set(ENGINE_EXPORTED_SYMBOLS
 if(DEFOLD_PLATFORM_SUPPORTS_COMPUTE)
   list(APPEND ENGINE_EXPORTED_SYMBOLS ScriptComputeExt)
 endif()
-if(TARGET_PLATFORM_OS STREQUAL "win32" OR TARGET_PLATFORM MATCHES "^(arm64-nx64|wasm-web|wasm_pthread-web|armv7-vita)$")
+if(TARGET_PLATFORM STREQUAL "armv7-vita")
   list(APPEND ENGINE_EXPORTED_SYMBOLS AudioDecoderStbVorbis)
 elseif(NOT TARGET_PLATFORM MATCHES "^(x86_64-ps4|x86_64-ps5|x86_64-xbone)$")
-  list(APPEND ENGINE_EXPORTED_SYMBOLS AudioDecoderTremolo)
+  list(APPEND ENGINE_EXPORTED_SYMBOLS AudioDecoderVorbis)
 endif()
 if(WITH_OPUS)
   list(APPEND ENGINE_EXPORTED_SYMBOLS AudioDecoderOpus)
