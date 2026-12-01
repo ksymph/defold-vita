@@ -374,6 +374,19 @@ and VitaSDK tools as the command line.
 Copy the VPK to the console and install it with VitaShell. Launch the game from
 the LiveArea. The first launch is slower because vitaGL builds its shader cache.
 
+## Firmware and homebrew
+
+The target uses the community VitaSDK and standard user-mode APIs. It does not
+use PSN services, trophies, or the official Sony SDK, and it does not produce a
+store package. Run it on a homebrew-enabled console.
+
+vitaGL compiles shaders at runtime, so `libshacccg.suprx` must be available on
+the console. Install it with the usual homebrew tooling before launching a game.
+
+The console model and firmware are available through `vita.get_info()`. Firmware
+strings can be spoofed on modified systems. Vita TV is detected as `vita_tv`, but
+the fork has only been validated on a handheld Vita.
+
 ## Logs and performance
 
 If `project.write_log_file = 2`, the engine writes `ux0:data/Defold/log.txt`.
