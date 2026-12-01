@@ -174,16 +174,23 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
 - **Consequences:** One authoritative gate for CLI and editor. Validation can
   run without building the engine or touching hardware.
 
-## ADR-0015: Use stb_vorbis instead of tremor on Vita
+## ADR-0015: Use stb_vorbis instead of the upstream Vorbis decoder on Vita
 
 - **Date:** 2026-11-30
 - **Status:** accepted
-- **Context:** The prebuilt tremor package has no `armv7-vita` build, and the
-  engine already builds `decoder_stb_vorbis.cpp` for every platform.
-- **Decision:** Exclude the tremor decoder and its link dependency on Vita.
-  OGG playback uses stb_vorbis in v1.
-- **Consequences:** One fewer external package and no ARMv7 build of tremor.
-  Revisit tremor only if decode performance on hardware is insufficient.
+- **Context:** Older Defold releases added tremor as a separate decoder; it had
+  no `armv7-vita` package. The fork kept the engine's `decoder_stb_vorbis.cpp`
+  instead and validated OGG playback on hardware. Upstream now uses libnogg for
+  non-Vita platforms, but that decoder is not needed for the Vita shim.
+- **Decision:** On `armv7-vita`, build `decoder_ogg` from
+  `decoder_stb_vorbis.cpp`, export `AudioDecoderStbVorbis`, and force
+  `ENGINE_VORBIS_LIB` to `decoder_ogg` because Vita has no separate SIMD decoder.
+  Non-Vita platforms use upstream's libnogg decoder.
+- **Consequences:** Vita keeps a private copy of stb_vorbis under
+  `engine/sound/src/stb_vorbis/`; upstream keeps one for its tests. The Vita
+  decoder follows the common `Result`-returning `GetStreamInfo` interface.
+  Revisit libnogg only if decode performance or quality on hardware is
+  insufficient.
 
 ## ADR-0016: Build vitaGL from a pinned source with caches enabled
 

@@ -223,6 +223,14 @@ collection from `app0:`. This is emulator validation only; it does not exercise
 - The `MAIN` output port only accepts 48000 Hz. Open it at 48 kHz and let the
   mixer resample; 44.1 kHz returns `SCE_AUDIO_OUT_ERROR_INVALID_SAMPLE_FREQ`.
 - Keep WAV and OGG decoders; Opus is optional.
+- Upstream builds OGG support from libnogg (`external/libnogg/decoder.cmake`).
+  Vita keeps `decoder_stb_vorbis.cpp` and exports `AudioDecoderStbVorbis`
+  instead. On Vita, `SOUND_INSTALL_TARGETS` omits `decoder_ogg_nosimd` and
+  `ENGINE_VORBIS_LIB` is forced to `decoder_ogg`; upstream's SIMD feature is
+  disabled, which would otherwise select the non-SIMD target.
+- When merging upstream, `StbVorbisGetInfo` must match the decoder interface,
+  which returns `Result` (keep both the libnogg `decoder_vorbis.cpp` and the
+  Vita `decoder_stb_vorbis.cpp`).
 - Avoid OpenAL in v1; it adds a dependency without a clear Vita benefit.
 
 ### Input

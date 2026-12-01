@@ -15,6 +15,8 @@ short.
 - Phase 4: plan drafted in `ROADMAP.md`; no code changes yet. Start with the
   repeat-run harness and memory characterization. Baselines are in
   `KNOWLEDGE.md`; the bench project is `scripts/vita/bench/`.
+- Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
+  platforms use libnogg; see ADR-0015 for the split.
 - Phase 4: performance/hardening after the close-out measurements.
 
 ## Environment notes (local only)

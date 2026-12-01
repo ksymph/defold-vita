@@ -91,6 +91,8 @@ Update this section whenever the current phase or next actions change.
   (`scripts/vita/build_vitagl.sh`); `sdk_vita.cmake` warns on a cacheless build.
 - [x] Build and package the Phase 0 triangle VPK (`scripts/vita/spike/`).
 - [x] Verify cross-builds of LuaJIT, Box2D, mbedtls, zlib, and enabled font/audio deps.
+- [x] Merge upstream `dev` (libnogg and vector-font changes) while keeping
+  stb_vorbis as the Vita OGG decoder.
 - [ ] Add Vita output naming, stripping, and artifact installation (deferred).
 
 ### Runtime and platform
