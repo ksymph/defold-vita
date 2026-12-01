@@ -123,7 +123,9 @@ Update this section whenever the current phase or next actions change.
 - [x] Map `SceCtrl` buttons/axes and `SceTouch` to the existing `dmPlatform` API.
 - [x] Add a Vita entry to `default.gamepads`.
 - [x] Validate gamepad and front touch on hardware (smoke run 5).
-- [ ] Validate audio latency, motion input, and touch/gamepad edge cases (manual).
+- [ ] Validate audio latency, motion input, and touch/gamepad edge cases (manual):
+  run `vita-build-appimage/run20/vita-20-motion-bundle.vpk`; tilting the console
+  should print `Vita smoke: acc x y z` about once every 30 input frames.
 
 ### LuaJIT
 

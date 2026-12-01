@@ -35,8 +35,10 @@ the same counter, for example `run3/vita-3-smoke.vpk` and
 Expected behavior: on a dark blue clear color, a bright 64x64 checkerboard
 sprite appears left of center, a 2x2 tilemap block appears right of center, the
 GUI text is readable, particles emit, a one-second tone plays on start, and the
-script prints touch and gamepad events to the debug console. Runs from run 6
-onward also log a `perf` line every 5 seconds.
+script prints touch and gamepad events to the debug console. The project enables
+`input.use_accelerometer`, so tilting the console prints
+`Vita smoke: acc x y z` about once every 30 input frames. Runs from run 6 onward
+also log a `perf` line every 5 seconds.
 
 The project sets `project.write_log_file = 2`, so the engine writes
 `ux0:data/Defold/log.txt`. The window backend also writes

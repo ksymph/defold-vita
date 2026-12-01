@@ -12,6 +12,7 @@ height = 544
 
 [input]
 gamepads = /builtins/input/default.gamepads
+use_accelerometer = 1
 
 [graphics]
 texture_profiles = /builtins/graphics/default.texture_profiles

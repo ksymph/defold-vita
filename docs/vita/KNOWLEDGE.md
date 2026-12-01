@@ -230,6 +230,10 @@ collection from `app0:`. This is emulator validation only; it does not exercise
 - Map `SceCtrl` buttons and analog axes to Defold's joystick API.
 - Map front touch to Defold touch; rear touch can be ignored or added later.
 - Add a `platform: vita` mapping to `default.gamepads`.
+- Set `input.use_accelerometer = 1` to enable `sceMotionStartSampling`. Samples
+  arrive in `on_input` as `action_id == nil` with
+  `action.source == hash("accelerometer")` and `acc_x`/`acc_y`/`acc_z`; the
+  smoke script prints them about once every 30 input frames.
 - Keyboard/mouse APIs can return zero/false.
 - Safe area is the full 960×544 screen.
 
