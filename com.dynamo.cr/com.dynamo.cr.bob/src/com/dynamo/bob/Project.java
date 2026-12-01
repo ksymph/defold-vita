@@ -682,9 +682,17 @@ public class Project implements AutoCloseable {
     }
 
     private volatile IProgress buildProgress;
+    private boolean vitaValidated;
 
     public boolean isBuildCanceled() {
         return buildProgress != null && buildProgress.isCanceled();
+    }
+
+    private void validateVita() throws IOException, CompileExceptionError {
+        if (!vitaValidated) {
+            VitaCompatibility.validate(this, hasOption("allow-unsupported"));
+            vitaValidated = true;
+        }
     }
 
     public void createPublisher() throws CompileExceptionError {
@@ -870,6 +878,13 @@ public class Project implements AutoCloseable {
             TimeProfiler.start("loadProjectFile");
             loadProjectFile(true);
             TimeProfiler.stop();
+
+            // The editor runs resolve, build, bundle in one invocation. Validate
+            // before compiling so build-only invocations reject unsupported
+            // resources too, not just bundle and --validate-only.
+            if (Arrays.asList(commands).contains("build")) {
+                validateVita();
+            }
 
             String title = projectProperties.getStringValue("project", "title");
             if (title != null && title.isEmpty()) {
@@ -1068,7 +1083,7 @@ public class Project implements AutoCloseable {
         try (progress) {
             progress.message(IProgress.Message.Bundling.INSTANCE);
             Platform platform = getPlatform();
-            VitaCompatibility.validate(this, hasOption("allow-unsupported"));
+            validateVita();
             boolean includeBase = !hasOption("package") || Arrays.asList(option("package", "").split(",")).contains("base");
             if (includeBase) {
                 com.dynamo.bob.archive.packages.PackageWriter.validateApplicationOutputs(this);

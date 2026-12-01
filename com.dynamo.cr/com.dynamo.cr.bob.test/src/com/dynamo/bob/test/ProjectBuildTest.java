@@ -350,6 +350,29 @@ public class ProjectBuildTest {
         }
     }
 
+    // A plain build must run the Vita capability gate. Bundle-only validation
+    // let build-only invocations compile unsupported resources.
+    @Test
+    public void testVitaBuildRejectsUnsupportedResources() throws Exception {
+        createFile(contentRoot, "game.project",
+                "[bootstrap]\nmain_collection=/logic/main.collectionc\n[display]\nwidth=640\nheight=480\n");
+        createDefaultFiles();
+        createFile(contentRoot, "unsupported.model", "");
+        try (Project project = new Project(new DefaultFileSystem(), contentRoot, "build")) {
+            project.setOption("platform", "armv7-vita");
+            ClassLoaderScanner scanner = new ClassLoaderScanner();
+            project.scan(scanner, "com.dynamo.bob");
+            project.scan(scanner, "com.dynamo.bob.pipeline");
+
+            try {
+                project.build(Progress.discarding(), "build");
+                fail("Expected the Vita build to reject an unsupported model");
+            } catch (CompileExceptionError e) {
+                assertTrue(e.getMessage(), e.getMessage().contains("unsupported 3D/compute resource"));
+            }
+        }
+    }
+
     // Minification must still reject ordinary source files that produce the same output path.
     @Test
     public void testPathMinificationRejectsConflictingOutputs() throws Exception {
