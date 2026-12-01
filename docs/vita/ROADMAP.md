@@ -47,15 +47,14 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   glyph uploads are fixed; font glyphs use GL_LUMINANCE because vitaGL's GL_RED
   path dereferences a null conversion callback, and unpack alignment is left at
   4 because vitaGL rejects `GL_UNPACK_ALIGNMENT`.
-- **Remaining for v0.1:** validate the editor bundle command, sweep two or three
-  real 2D projects, check motion/audio latency, and run the LuaJIT benchmark.
+- **Remaining for v0.1:** sweep two or three real 2D projects, check
+  motion/audio latency, and run the LuaJIT benchmark.
 - **Blockers:** None on hardware. Vita3K still lacks `libshacccg.suprx` and
   rejects the audio port, so it cannot validate shaders or sound.
 - **Next actions:**
-  1. Bundle and run the editor command with `DEFOLD_VITA_ENGINE` set.
-  2. Sweep two or three small real 2D projects; record gaps as blockers.
-  3. Validate motion input, audio latency, and the LuaJIT benchmark.
-  4. Start Phase 4 hardening with the measured baselines.
+  1. Sweep two or three small real 2D projects; record gaps as blockers.
+  2. Validate motion input, audio latency, and the LuaJIT benchmark.
+  3. Start Phase 4 hardening with the measured baselines.
 
 Update this section whenever the current phase or next actions change.
 
@@ -140,8 +139,9 @@ Update this section whenever the current phase or next actions change.
 - [x] Add the Vita shader adapter and texture-profile matching.
 - [x] Implement `VitaBundler` and VPK packaging.
 - [x] Add the editor bundle command and bundle settings.
-- [ ] Validate editor bundling with `DEFOLD_VITA_ENGINE` set (CLI
-  `--validate-only` already passes).
+- [x] Validate editor bundling by running the editor's exact Bob option set with
+  `DEFOLD_VITA_ENGINE` set; the resulting `eboot.bin` is byte identical to the
+  release bundle.
 - [x] Add `VitaCompatibility` build-time validation and a `--validate-only` check.
 - [x] Document local engine artifact discovery (`--binary-output` or `DEFOLD_VITA_ENGINE`).
 

@@ -434,6 +434,13 @@ Use the LuaJITVita port rather than disabling JIT.
   build. Bundle-time validation is the same gate.
 - The editor has a Vita bundle command; set `DEFOLD_VITA_ENGINE` in the editor
   process for v1 because there is no editor-side engine download path.
+- The editor invokes `resolve build bundle` with
+  `--platform armv7-vita --architectures armv7-vita --variant release
+  --output build/default_bundle/ --bundle-output <dir> --texture-compression
+  --strip-executable --with-symbols`. Running that exact option set from the
+  CLI with `DEFOLD_VITA_ENGINE` produces a VPK whose `eboot.bin` is byte
+  identical to the normal release bundle. Vita ignores `--strip-executable`
+  and `--with-symbols`; `VitaBundler` does its own ELF conversion.
 - Add a `vita` context to `template.appmanifest` and Vita entries to
   `app_manifest.clj` when editor support is added.
 

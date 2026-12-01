@@ -10,8 +10,8 @@ short.
 
 - Phases 1–2: done. The smoke scene validates sprites, tilemaps, GUI/DF fonts,
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
-- v0.1 close-out: startup is pinned (vglInitExtended 3.5 s accepted, first frame
-  4.7 s, 59.9 fps). Next: editor bundling, real 2D projects, motion/audio
+- v0.1 close-out: startup pinned and editor bundling validated (editor option
+  set yields a byte-identical eboot). Next: real 2D project sweep, motion/audio
   latency, and the LuaJIT benchmark.
 - Phase 4: performance/hardening after the close-out measurements.
 
