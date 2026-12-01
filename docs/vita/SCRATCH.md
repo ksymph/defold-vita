@@ -8,7 +8,7 @@ short.
 
 ## Active work breakdown
 
-- Phases 1–2: done. The smoke scene validates sprites, tilemaps, GUI/DF fonts,
+- Phases 1–3: done. The smoke scene validates sprites, tilemaps, GUI/DF fonts,
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
 - v0.1 close-out: complete. Motion, LuaJIT, real-project presentation, startup,
   textures, editor bundling, and the build gate are validated.
@@ -17,7 +17,6 @@ short.
   `KNOWLEDGE.md`; the bench project is `scripts/vita/bench/`.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
   platforms use libnogg; see ADR-0015 for the split.
-- Phase 4: performance/hardening after the close-out measurements.
 
 ## Environment notes (local only)
 
