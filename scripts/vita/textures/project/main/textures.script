@@ -1,4 +1,3 @@
-local MODES = { "all", "smooth", "detail", "ui" }
 local ALL_SCALE = 0.68
 local FULL_SCALE = 1.0
 
