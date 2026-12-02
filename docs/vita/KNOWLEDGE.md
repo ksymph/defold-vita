@@ -226,7 +226,9 @@ collection from `app0:`. This is emulator validation only; it does not exercise
   a `queued/padded/starvations/errors` summary about once a minute, and a final
   summary at close. A starvation is a gap over 1.5x the grain duration between
   queue calls, which means the mixer missed its deadline. `padded` counts short
-  frames that were zero-filled to the grain size.
+  frames that were zero-filled to the grain size. The first 50 grains are
+  ignored while the mixer and audio port settle, so startup does not count as an
+  underrun.
 - Keep WAV and OGG decoders; Opus is optional.
 - Upstream builds OGG support from libnogg (`external/libnogg/decoder.cmake`).
   Vita keeps `decoder_stb_vorbis.cpp` and exports `AudioDecoderStbVorbis`

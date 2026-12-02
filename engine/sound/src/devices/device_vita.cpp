@@ -43,6 +43,7 @@ namespace dmDeviceVita
         uint32_t m_Starvations;
         uint32_t m_Errors;
         uint32_t m_LoggedStarvations;
+        uint32_t m_Warmup;
         bool     m_ErrorLogged;
     };
 
@@ -80,6 +81,9 @@ namespace dmDeviceVita
         vita->m_Buffer = (int16_t*)malloc(vita->m_Grain * 2 * sizeof(int16_t));
         vita->m_Port = port;
         vita->m_Open = true;
+        // The first second can be late while the mixer thread and the audio
+        // port settle. Do not count that as a starvation.
+        vita->m_Warmup = 50;
         *device = vita;
 
         dmLogInfo("Vita audio: %u Hz, grain %u frames (%.1f ms), stereo",
@@ -120,7 +124,11 @@ namespace dmDeviceVita
         }
 
         const uint64_t now = dmTime::GetMonotonicTime();
-        if (vita->m_LastQueueUs != 0)
+        if (vita->m_Warmup > 0)
+        {
+            vita->m_Warmup--;
+        }
+        else if (vita->m_LastQueueUs != 0)
         {
             const uint64_t expected_us = (uint64_t)vita->m_Grain * 1000000ull / vita->m_MixRate;
             const uint64_t gap_us = now - vita->m_LastQueueUs;
