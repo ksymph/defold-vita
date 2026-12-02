@@ -46,10 +46,6 @@ profiles {
   platforms {
     os: OS_ID_GENERIC
     formats {
-      format: TEXTURE_FORMAT_RGB
-      compression_level: BEST
-    }
-    formats {
       format: TEXTURE_FORMAT_RGBA
       compression_level: BEST
     }
@@ -57,10 +53,6 @@ profiles {
   }
   platforms {
     os: OS_ID_VITA
-    formats {
-      format: TEXTURE_FORMAT_RGB
-      compression_level: BEST
-    }
     formats {
       format: TEXTURE_FORMAT_RGBA
       compression_level: BEST

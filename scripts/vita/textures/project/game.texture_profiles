@@ -33,6 +33,7 @@ profiles {
     mipmaps: false
   }
 }
+# ETC1 has no alpha channel. Use the opaque/ path only for RGB art.
 profiles {
   name: "Opaque"
   platforms {
