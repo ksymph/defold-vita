@@ -166,8 +166,12 @@ def summarize_launch(launch):
     start = next((m for m in launch["mem"] if m["kind"] == "start"), None)
     if start is None and launch["mem"]:
         start = launch["mem"][0]
+    # For within-run drift, use the first post-warmup report memory. The
+    # first-frame sample still includes resource loading, which is not a leak.
+    run_start = next((m for m in launch["mem"] if m["kind"] == "mem"), None)
     end = launch["mem"][-1] if launch["mem"] else None
     summary["start_mem"] = start
+    summary["run_start_mem"] = run_start
     summary["end_mem"] = end
     return summary
 
@@ -277,8 +281,8 @@ def main():
 
     # Memory within the longest run.
     longest = max(summaries, key=lambda s: s["reports"], default=None)
-    if longest and longest["start_mem"] and longest["end_mem"]:
-        start, end = longest["start_mem"], longest["end_mem"]
+    if longest and longest["run_start_mem"] and longest["end_mem"]:
+        start, end = longest["run_start_mem"], longest["end_mem"]
         if "user" in start and "user" in end:
             drop = start["user"] - end["user"]
             check(f"run free-memory drop <= {args.max_run_free_drop_kib} KiB",
