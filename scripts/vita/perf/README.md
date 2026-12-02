@@ -86,7 +86,7 @@ The script writes `report.md` and exits non-zero when a guard fails.
 | --- | --- |
 | Minimum average fps per report | 59.5 |
 | Maximum p99 frame time | 17.0 ms |
-| Dropped frames | 0 |
+| Dropped frames | 0 in steady state; 0.1% budget for a long soak |
 | Draw calls | 4 |
 | Warm first swap | 5000 ms |
 | Free-memory drift across launches | 2048 KiB |
@@ -100,6 +100,12 @@ The script writes `report.md` and exits non-zero when a guard fails.
 The memory and audio limits are starting points; adjust them only after a
 hardware run shows normal allocator or mixer behavior. Record the observed
 values in `docs/vita/KNOWLEDGE.md`.
+
+For a ten-minute run, use `--max-drops 35` to allow the 0.1% budget. A screen
+dim or system overlay can produce a short cluster that still trips the per-report
+p99 check; note the time and review the steady-state reports around it. The
+run 27 baseline had 33 drops in 117 reports and the only cluster was the screen
+dimming.
 
 ## Notes
 

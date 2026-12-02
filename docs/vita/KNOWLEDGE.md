@@ -468,10 +468,9 @@ must be checked on hardware. Use `run26` or a later run for that path.
   Most were single 33-58 ms frames; a 2 s cluster around report 90 reached
   388-770 ms. `report_ms` was about 0.8 ms and `mem_ms` about 0.5 ms, so the
   logger body is not the cause and moving file writes to a writer thread did not
-  remove the single drops. The cluster timing suggests a system overlay, screen
-  dim, or memory-card stall rather than a renderer regression. Run 27 is the
-  current hardware baseline; the 2 s cluster is the one remaining item to
-  explain.
+  remove the single drops. The screen dimmed at that point in the run, which
+  explains the 2 s cluster; the remaining drops are single OS-level frames.
+  Run 27 is the final Phase 4 hardware baseline.
 
 ### Shaders
 

@@ -430,11 +430,14 @@ With `vita.frame_stats = 1`, the engine writes a `perf` line every
 `vita.frame_stats_interval` seconds. It includes frame time, draw calls, and
 free memory. The same data is appended to `ux0:data/Defold/perf.log`, which
 survives the per-launch overwrite of `log.txt` and also records first-frame
-memory and resume events. The validated smoke scene runs at about 60 fps with
-4 draw calls and about 94 MiB free.
+memory and resume events. The validated smoke scene runs at 59.9-60.1 fps with
+p99 16.8 ms, 4 draw calls, and 96,256 KiB free. A ten-minute run had 0.09%
+dropped frames: the 2 s cluster was the screen dimming and the rest were single
+OS-level frames. Suspend/resume is handled and was verified on hardware.
 
-Startup is about 4.7 seconds to the first frame on a warm cache. Most of that is
-`vglInitExtended` (about 3.5 seconds) and is a known cost, not a bug.
+Startup is about 4.7 seconds to the first frame on a warm cache and 5.0 seconds
+cold. Most of that is `vglInitExtended` (about 3.5 seconds) and is a known cost,
+not a bug.
 
 The fork includes a measurement harness for repeated runs:
 

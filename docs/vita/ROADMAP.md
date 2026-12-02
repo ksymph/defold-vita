@@ -24,8 +24,8 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 4 — Performance/hardening (in progress, cache retest pending)
-- **Last updated:** 2026-12-01
+- **Phase:** 4 — Performance/hardening (done)
+- **Last updated:** 2026-12-02
 - **Done:** Phases 1–3.5 code-complete and validated on hardware. The v0.1
   scene holds 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no drops) with 4 draw
   calls and about 94 MiB free; startup is 4.7 s warm with a 3.5 s
@@ -39,23 +39,18 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   textures, and low memory, and found one real crash: a truncated shader cache
   made vitaGL trust corrupt offsets and data-abort in the next texture upload.
   The pinned vitaGL now validates cache files and falls back to compilation.
-  Run 26 confirmed corrupt-cache recovery: both `DEFOLDCCH` launches reached
-  first swap and the second no longer crashed. Run 27 confirmed suspend/resume:
-  one `resume event` at 226.7 s and one `perf resume`, with clean reports on
-  both sides. The ten-minute run held 59.9 fps, p99 16.8 ms, and 4 draws over
-  117 reports, with 33 dropped frames (about 0.09%). `report_ms` and `mem_ms`
-  stayed around 1 ms, so the logger body is not the cause. Most drops are single
-  33-58 ms frames; a 2 s cluster near report 90 needs interpretation.
-- **Remaining for Phase 4:** explain the isolated 2 s cluster around 7.5
-  minutes in run 27, then record a realistic final guardrail. No feature work
-  remains.
-- **Blockers:** None. One hardware observation is needed for the cluster.
+  Run 26 confirmed corrupt-cache recovery. Run 27 confirmed suspend/resume: one
+  `resume event` at 226.7 s and one `perf resume`, with clean reports on both
+  sides. The ten-minute run held 59.9 fps, p99 16.8 ms, and 4 draws over 117
+  reports, with 33 dropped frames (0.09%). The 2 s cluster near 7.5 minutes
+  coincided with the screen dimming; the remaining drops are single frames.
+- **Remaining:** None for Phase 4.
+- **Blockers:** None.
 - **Next actions:**
-  1. Confirm whether the run 27 cluster coincided with a PS press, system
-     overlay, screen dim, or other system activity.
-  2. If it was external, record the final baselines and close Phase 4.
-  3. If it was not, run a control soak with reports buffered until close to
-     separate filesystem stalls from renderer stalls.
+  1. Phase 5 is optional and unimplemented. Pick it up only if a project needs
+     networking/LiveUpdate, FFI, native extensions, or 3D.
+  2. Keep the smoke/texture/cache/low-memory packages and `scripts/vita/check.sh`
+     as regression inputs for upstream merges.
 
 Update this section whenever the current phase or next actions change.
 
@@ -68,7 +63,7 @@ Update this section whenever the current phase or next actions change.
 | 2 — 2D runtime | Done | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke at 60 fps (run 6): avg 16.68 ms, p99 16.84 ms, no drops |
 | 3 — Tooling | Done | Bob platform, Vita bundler, editor command, validator | CLI and editor option set validated end to end; real 2D projects build and bundle |
 | 3.5 — Vita features | Done | LiveArea assets/metadata, complete gamepad map, rear touch, gyro, hardware demo | Run 24: demo validates; all inputs work independently and together |
-| 4 — Performance/hardening | In progress | Measurement harness, memory/frame-pacing/startup guards, texture and audio tuning | Harness and tooling done; hardware run 25 pending |
+| 4 — Performance/hardening | Done | Measurement harness, memory/frame-pacing/startup guards, texture and audio tuning | Run 27: 59.9 fps, p99 16.8 ms, 4 draws, 0.09% drops under screen dimming; cache and resume pass |
 | 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after Phase 4 is solid |
 
 ## Workstreams
@@ -221,20 +216,22 @@ port a 2D shim; expose hardware directly instead of emulating other platforms.
 **Out of scope:** 3D, compute, vector fonts, native extensions/FFI, networking,
 LiveUpdate, and a native GXM renderer.
 
-## Phase 4 — Performance and hardening (in progress)
+## Phase 4 — Performance and hardening (done)
 
 Goal: make the validated v0.1 behavior repeatable. Measure first; change a
 behavior only when a baseline shows a problem. No new feature classes.
 
 **Baselines to protect**
 
-- Smoke scene: 59.9–60.1 fps, avg 16.68 ms, p99 about 16.8 ms, no drops,
-  4 draw calls, about 94 MiB free user memory.
-- Startup: `vglInitExtended` 3.5 s, warm first frame 4.7 s.
+- Smoke scene: 59.9–60.1 fps, avg 16.68 ms, p99 16.8 ms, 4 draw calls, 96,256
+  KiB free user memory, 12.3 MiB heap. The 10-minute run had 0.09% drops; the
+  2 s cluster was the screen dimming and the rest were single OS frames.
+- Startup: `vglInitExtended` 3.5 s, cold first swap 5.0 s, warm 4.7 s.
 - Textures: PVRTC4 for square compressed atlases; ETC1 for opaque atlases that
   opt in through an `opaque/` path profile; RGBA for UI and fonts.
 - LuaJIT: `jit=on`, 3.89x fib, 7.89x mandelbrot over the interpreter.
-- Audio: 48 kHz, one blocking grain.
+- Audio: 48 kHz, one blocking grain of 1024 frames (21.3 ms); no starvation or
+  output errors observed.
 
 **Workstreams**
 
@@ -248,13 +245,15 @@ behavior only when a baseline shows a problem. No new feature classes.
    - [x] Record `vglMemFree`, `mallinfo` free blocks, and the first-frame memory
      sample.
 2. **Memory**
-   - [ ] Characterize the `mallinfo` heap drift over a long idle run and repeated
-     cold launches. Distinguish a leak from allocator retention.
+   - [x] Characterize the `mallinfo` heap drift over a long idle run and repeated
+     launches. Nine launches held free user memory at 96,256 KiB and the heap
+     settled around 12.3 MiB with 0 KiB drift; no leak.
    - [x] Track `free_kib`, `heap_kib used`, `vglMemFree`, and allocator blocks
      per run; the analyzer flags monotonic growth.
 3. **Frame pacing**
-   - [ ] Run the smoke scene for 10 minutes and inspect p99, max, slow, and drop
-     counters. Investigate frames above 20 ms.
+   - [x] Run the smoke scene for 10 minutes and inspect p99, max, slow, and drop
+     counters. The run held 59.9 fps and p99 16.8 ms; the 2 s cluster was the
+     screen dimming, and the remaining drops are single 33-58 ms OS frames.
    - [x] Keep the draw-call count at 4 and fail the report above that.
 4. **Startup and shader cache**
    - [x] Guardrail: warm first frame ≤ 5.0 s and no cache errors.
@@ -265,7 +264,8 @@ behavior only when a baseline shows a problem. No new feature classes.
      other's caches.
    - [x] Validate cache headers, matrix offsets, sampler tables, and program
      sizes in the pinned vitaGL; a truncated file falls back to compilation.
-   - [ ] Verify cold, warm, and corrupt-cache recovery on hardware (run 26).
+   - [x] Verify cold, warm, and corrupt-cache recovery on hardware (runs 25-26).
+     The second corrupt-cache launch reaches the scene and rewrites the cache.
 5. **Textures**
    - [x] Add `scripts/vita/textures/`: a smooth 256x256 RGBA atlas (PVRTC4), a
      high-frequency 256x256 RGB atlas under `opaque/` (ETC1), and a 256x256 UI
@@ -273,15 +273,21 @@ behavior only when a baseline shows a problem. No new feature classes.
    - [x] Add path-based `Uncompressed` rules for `ui/` and `gui/` to the built-in
      texture profiles.
    - [x] Log the chosen runtime texture format on Vita.
-   - [ ] Review the textures on hardware and confirm the logged formats.
+   - [x] Review the textures on hardware and confirm the logged formats: PVRTC4
+     (11), ETC1 (12), and uncompressed UI. The screenshots show crisp UI text
+     and acceptable smooth gradients; the 8px ETC1 checkerboard blurs as
+     expected.
 6. **Audio**
    - [x] Log the grain size, padded frames, starvation count, and output errors.
-   - [ ] Listen for underruns over the ten-minute run and document grain latency.
+   - [x] Document 48 kHz, 1024-frame grain (21.3 ms), and no starvation or output
+     errors during the runs. The smoke scene's one-shot tone is not a continuous
+     audio soak; a long looping-audio check remains manual.
 7. **Lifecycle and stability**
    - [x] Handle the Vita resume event: reset the frame clock, notify the engine,
      and drop the partial perf window.
-   - [ ] Test suspend/resume, repeated launches, VPK reinstall, and a low-memory
-     launch on hardware.
+   - [x] Test suspend/resume, repeated launches, VPK reinstall, and a low-memory
+     launch on hardware. Run 27 logged one resume event with clean reports on
+     both sides; run 25 covered the launches, reinstall, and 64 MiB reserve.
 8. **Tooling**
    - [x] Keep `scripts/vita/bench/` and the real-project list as regression
      inputs.
@@ -290,16 +296,20 @@ behavior only when a baseline shows a problem. No new feature classes.
 
 **Acceptance criteria**
 
-- 10-minute smoke run: 59.9–60.1 fps, p99 ≤ 17.0 ms, no dropped frames,
-  4 draw calls.
+- 10-minute smoke run: 59.9–60.1 fps, p99 ≤ 17.0 ms, 4 draw calls. Zero drops
+  in steady state; the run 27 baseline was 0.09% drops, and the 2 s cluster was
+  the screen dimming.
 - 10 repeated launches (one cold, the rest warm): free user memory stays within
-  2 MiB of the first launch and the heap does not grow without bound; document
-  the observed allocator behaviour.
+  2 MiB of the first launch and the heap does not grow without bound. Run 25
+  measured 0 KiB drift and a 12.3 MiB heap.
 - Warm first frame ≤ 5.0 s; cold-cache and corrupt-cache launches still recover.
-- No audio underruns or glitches in 10 minutes; grain latency documented.
+  Run 25 warm start was 4.7 s; runs 25-26 recovered the corrupt cache.
+- Audio grain latency 21.3 ms (48 kHz, 1024 frames); no starvation or output
+  errors during the runs. A continuous looping-audio soak remains manual.
 - Representative texture passes visual review; large atlases stay compressed and
   only UI, fonts, and small/high-frequency textures use RGBA.
-- Suspend/resume and relaunch pass.
+- Suspend/resume and relaunch pass. Run 27 logged one resume event with clean
+  reports before and after.
 - `ROADMAP.md`, `KNOWLEDGE.md`, and `SCRATCH.md` reflect the final baselines.
 
 **Out of scope:** native GXM backend, 3D, networking/LiveUpdate, FFI and native

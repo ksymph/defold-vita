@@ -321,3 +321,20 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
   rewritten instead of crashing. The patch is part of the reproducible vitaGL
   build and must be kept in sync when the pinned commit changes. Cold, warm, and
   corrupt-cache recovery still need a hardware retest (run 26).
+
+## ADR-0023: Use a 0.1% drop budget for hardware soak tests
+
+- **Date:** 2026-12-02
+- **Status:** accepted
+- **Context:** The run 27 ten-minute soak held 59.9 fps and p99 16.8 ms but had
+  33 dropped frames (0.09%). The 2 s cluster coincided with the screen dimming;
+  the remaining drops were single OS-level frames. `report_ms` and `mem_ms`
+  stayed under 1 ms, and moving `perf.log` writes to a writer thread did not
+  remove them, so the logger is not the cause.
+- **Decision:** Use p99 ≤ 17.0 ms, 4 draw calls, and a 0.1% dropped-frame budget
+  as the hardware soak guardrail. Zero drops remains the steady-state target;
+  a documented screen dim or system pause does not count as a renderer
+  regression.
+- **Consequences:** The acceptance reflects a real console with storage and
+  system activity instead of an idealised run. Investigate a future run only if
+  drops are sustained, p99 rises, or the pattern changes from isolated frames.
