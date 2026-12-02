@@ -83,6 +83,7 @@ Suggested commit prefixes: `vita:` for port code, `build(vita):` for build chang
 | Hardware demo | `scripts/vita/hardware-demo/` |
 | Perf harness and analyzer | `scripts/vita/perf/` |
 | Texture comparison | `scripts/vita/textures/` |
+| vitaGL patches | `scripts/vita/patches/` |
 | Tooling check | `scripts/vita/check.sh` |
 | Port documentation | `docs/vita/` |
 

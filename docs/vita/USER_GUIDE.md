@@ -121,8 +121,10 @@ shader_cache = 1
 
 The shader cache lives at
 `ux0:data/Defold/<TITLE_ID>/shader_cache_v1`. It is per title, so two games do
-not share or overwrite each other's compiled shaders. Leave the clear and corrupt
-settings at 0 for normal builds; they exist to test cache recovery.
+not share or overwrite each other's compiled shaders. A truncated or partially
+written cache file is detected and ignored; the shader is compiled again and the
+cache is rewritten. Leave the clear and corrupt settings at 0 for normal builds;
+they exist to test cache recovery.
 
 If you leave the image or template settings empty, the bundler generates simple
 placeholders so the VPK still installs.

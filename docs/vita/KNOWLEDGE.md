@@ -357,6 +357,14 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
   `vita.shader_cache_corrupt = 1` truncates existing cache files to an invalid
   payload. The last two exist to test cold and corrupt-cache recovery; leave them
   at `0` normally.
+- The pinned vitaGL carries
+  `scripts/vita/patches/vitagl-shader-cache-validation.patch`. Run 25's second
+  cache-test launch truncated the cache files to eight bytes; the unpatched
+  `unserialize_shader` trusted the matrix-uniform count, underflowed the program
+  size, and data-aborted in the next texture upload. The patch validates the
+  header, matrix offsets, sampler table, and program size, falls back to
+  compilation on a bad file, and rewrites it. `scripts/vita/build_vitagl.sh`
+  applies the patch after checking out the pinned commit.
 
 ### Frame stats
 
@@ -386,6 +394,9 @@ frame timing is emulator-only, so use hardware for every baseline.
 Vita3K also leaves `sceAppMgrReceiveSystemEvent` pending and returns the same
 `ON_RESUME` every call. That is why the window backend requires a >500 ms frame
 loop stall before handling the event; do not replace it with a `while` drain.
+
+Vita3K does not write shader cache files, so cold/warm/corrupt cache recovery
+must be checked on hardware. Use `run26` or a later run for that path.
 
 ### Performance baseline
 
@@ -683,6 +694,7 @@ pre-bundle validation command is the intended v1 design.
 | Shared shader cache path | A second game reuses or corrupts another title's cache | Store caches under `ux0:data/Defold/<TITLE_ID>/shader_cache_v1`; the window backend derives the title id from `sceAppMgrAppParamGetString(0, 12, ...)` |
 | ETC1 listed before PVRTC4 for RGBA art | Alpha is lost because ETC1 has no alpha and `pickOptimalFormat` does not drop it | Use a separate `opaque/` path profile for ETC1; keep PVRTC4 first in profiles that also receive RGBA |
 | Desktop BC/ASTC formats advertised on Vita | The runtime picks BC1 before ETC1 and the GPU cannot sample it | Clear BC1/BC3/BC4/BC5/BC7 and ASTC from `m_TextureFormatSupport` on Vita after the extension scan |
+| Truncated vitaGL shader cache | Data abort in `_glCompressedTexImage2D` on the next texture upload after a corrupt-cache launch | Apply `scripts/vita/patches/vitagl-shader-cache-validation.patch` and rebuild vitaGL with `scripts/vita/build_vitagl.sh` |
 | `log.txt` overwritten per launch | A multi-launch test loses earlier runs | Read the appended `perf.log` and `boot.log`; save `log.txt` after the run you care about |
 | `sceAppMgrReceiveSystemEvent` in a `while` loop | Hangs or floods the log with `resume event`; Vita3K leaves the event pending | Poll once per frame and require a >500 ms frame-loop stall before treating it as a resume |
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |

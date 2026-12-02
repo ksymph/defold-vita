@@ -107,7 +107,12 @@ values in `docs/vita/KNOWLEDGE.md`.
   final launch.
 - `vita.shader_cache_clear = 1` forces a cold launch on every start.
   `vita.shader_cache_corrupt = 1` truncates existing cache files before init.
-  Both are diagnostic settings; leave them at `0` for normal builds.
+  Both are diagnostic settings; leave them at `0` for normal builds. The pinned
+  vitaGL validates cache files and recompiles a truncated one; apply
+  `scripts/vita/patches/vitagl-shader-cache-validation.patch` through
+  `scripts/vita/build_vitagl.sh`.
+- Vita3K does not write shader cache files, so cold/warm/corrupt recovery must be
+  checked on hardware.
 - The texture VPK builds with `--tc` and uses `game.texture_profiles` to select
   PVRTC4 for the smooth atlas, ETC1 for the opaque atlas, and RGBA for the UI
   atlas.

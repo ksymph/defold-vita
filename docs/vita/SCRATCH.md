@@ -18,12 +18,15 @@ short.
   (`scripts/vita/perf/`), persistent `perf.log`, audio counters, per-title shader
   cache, cache diagnostics, resume handling, texture project, and
   `scripts/vita/check.sh` are in. The tooling check and focused Bob tests pass.
-- Pending hardware run 25: ten-minute soak, ten cold launches, cold/warm/corrupt
-  cache, texture review, and suspend/resume. Build it with
-  `scripts/vita/perf/build.sh --project all`.
+- Run 25 hardware results: the smoke soak, repeated launches, textures, low
+  memory, and suspend/resume passed. The second cache-test launch crashed: the
+  truncated cache header made vitaGL underflow the program size and data-abort
+  in the next texture upload. The pinned vitaGL now validates cache files.
+- Pending hardware run 26: rerun the cache test with the patched vitaGL
+  (`run26/vita-26-cache.vpk`). The other run 25 results remain valid.
 - Open measurement questions: actual `mallinfo` drift, whether a 10-minute run
   stays under p99 17 ms, whether the mixer ever starves, and whether ETC1 and
-  PVRTC4 look acceptable at full size.
+  PVRTC4 look acceptable at full size. The run 25 perf log is in `run25/`.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
   platforms use libnogg; see ADR-0015 for the split.
 

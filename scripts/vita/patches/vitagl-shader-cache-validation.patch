@@ -1,0 +1,168 @@
+diff --git a/source/custom_shaders.c b/source/custom_shaders.c
+index 7e7bc2f..9f39c46 100644
+--- a/source/custom_shaders.c
++++ b/source/custom_shaders.c
+@@ -704,38 +704,87 @@ void *serialize_shader(void *out, size_t *sz, shader *s, GLboolean save_bindings
+ 	return _out;
+ }
+ 
+-void unserialize_shader(void *in, size_t sz, shader *s, GLboolean load_bindings) {
++GLboolean unserialize_shader(void *in, size_t sz, shader *s, GLboolean load_bindings) {
+ 	uint8_t *buf = (uint8_t *)in;
++	uint8_t *end = buf + sz;
+ 	uint32_t matrix_uniforms_num;
++
++	// A cache file can be truncated by a crash or a power loss. Validate every
++	// offset before touching it; the old code trusted matrix_uniforms_num and
++	// could advance past the buffer, underflow s->size, and copy from invalid
++	// memory during the next texture upload.
++	if (sz < sizeof(uint32_t)) {
++		return GL_FALSE;
++	}
+ 	vgl_fast_memcpy(&matrix_uniforms_num, buf, sizeof(uint32_t));
+-	buf += sizeof(uint32_t) * (matrix_uniforms_num + 1);
++	if (matrix_uniforms_num > 4096) {
++		return GL_FALSE;
++	}
++	size_t header_size = sizeof(uint32_t) * ((size_t)matrix_uniforms_num + 1);
++	if (header_size > sz) {
++		return GL_FALSE;
++	}
++	buf += header_size;
++
+ 	if (load_bindings) {
++		if ((size_t)(end - buf) < sizeof(binds_map)) {
++			return GL_FALSE;
++		}
+ 		vgl_fast_memcpy(&s->semantics, buf, sizeof(binds_map));
+ 		buf += sizeof(binds_map);
+ 	}
+ #ifdef HAVE_GLSL_TEXTURE_SIZE
++	if (buf >= end) {
++		return GL_FALSE;
++	}
+ 	s->sized_samplers_num = *buf;
+ 	buf++;
++	size_t sampler_size = sizeof(glsl_samplers_info) * (size_t)s->sized_samplers_num;
++	if ((size_t)(end - buf) < sampler_size) {
++		return GL_FALSE;
++	}
+ 	if (s->sized_samplers_num) {
+-		vgl_fast_memcpy(s->sized_samplers, buf, sizeof(glsl_samplers_info) * s->sized_samplers_num);
+-		buf += sizeof(glsl_samplers_info) * s->sized_samplers_num;
++		vgl_fast_memcpy(s->sized_samplers, buf, sampler_size);
++		buf += sampler_size;
+ 	}
+ #endif
+-	s->size = sz - ((uintptr_t)buf - (uintptr_t)in);
++
++	size_t program_size = (size_t)(end - buf);
++	if (program_size == 0) {
++		return GL_FALSE;
++	}
++	s->size = program_size;
+ 	s->prog = (SceGxmProgram *)vglMalloc(s->size);
++	if (!s->prog) {
++		return GL_FALSE;
++	}
+ 	vgl_fast_memcpy((SceGxmProgram *)s->prog, buf, s->size);
+-	sceGxmShaderPatcherRegisterProgram(gxm_shader_patcher, s->prog, &s->id);
++	if (sceGxmShaderPatcherRegisterProgram(gxm_shader_patcher, s->prog, &s->id) != 0) {
++		vgl_free(s->prog);
++		s->prog = NULL;
++		return GL_FALSE;
++	}
+ 	s->unif_buf_size = sceGxmProgramGetDefaultUniformBufferSize(s->prog);
+ 	if (matrix_uniforms_num) {
+ 		uint32_t *_m = (uint32_t *)in + 1;
++		uint32_t max_index = s->unif_buf_size / 16;
++		for (uint32_t i = 0; i < matrix_uniforms_num; i++) {
++			if (_m[i] >= max_index) {
++				sceGxmShaderPatcherForceUnregisterProgram(gxm_shader_patcher, s->id);
++				vgl_free(s->prog);
++				s->prog = NULL;
++				return GL_FALSE;
++			}
++		}
+ 		uint32_t *ptr = vglProgramGetParameterBase(s->prog);
+-		for (int i = 0; i < matrix_uniforms_num; i++) {
++		for (uint32_t i = 0; i < matrix_uniforms_num; i++) {
+ 			matrix_uniform *m = vglMalloc(sizeof(matrix_uniform));
+ 			m->chain = s->mat;
+ 			m->ptr = (SceGxmProgramParameter *)(ptr + _m[i] * 4);
+ 			s->mat = m;
+ 		}
+ 	}
++	return GL_TRUE;
+ }
+ 
+ #ifdef HAVE_SHADER_CACHE
+@@ -2012,7 +2061,9 @@ void glShaderBinary(GLsizei count, const GLuint *handles, GLenum binaryFormat, c
+ 	// Grabbing passed shader
+ 	shader *s = shaders[handles[0] - 1];
+ 
+-	unserialize_shader((void *)binary, length, s, GL_FALSE);
++	if (!unserialize_shader((void *)binary, length, s, GL_FALSE)) {
++		SET_GL_ERROR(GL_INVALID_VALUE)
++	}
+ }
+ 
+ void glCompileShader(GLuint handle) {
+@@ -2037,16 +2088,21 @@ void glCompileShader(GLuint handle) {
+ 	int fname_len = sprintf(fname, "%s/%s/%02X/%016llX.gxp", vgl_shader_cache_path, s->type == GL_VERTEX_SHADER ? "v" : "f", subdir_hash, hash);
+ 	SceUID f = sceIoOpen(fname, SCE_O_RDONLY, 0777);
+ 	if (f >= 0) {
+-		vgl_free(s->source);
+-		s->source = NULL;
+ 		size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
+ 		sceIoLseek(f, 0, SCE_SEEK_SET);
+-		void *buf = vglMalloc(sz);
+-		sceIoRead(f, buf, sz);
++		void *buf = sz ? vglMalloc(sz) : NULL;
++		GLboolean loaded = GL_FALSE;
++		if (buf && sceIoRead(f, buf, sz) == (int)sz) {
++			loaded = unserialize_shader(buf, sz, s, GL_FALSE);
++		}
+ 		sceIoClose(f);
+-		unserialize_shader(buf, sz, s, GL_FALSE);
++		if (loaded) {
++			vgl_free(s->source);
++			s->source = NULL;
++			vgl_free(buf);
++			return;
++		}
+ 		vgl_free(buf);
+-		return;
+ 	}
+ #endif
+ 
+@@ -2429,10 +2485,11 @@ void glLinkProgram(GLuint progr) {
+ 			if (f >= 0) {
+ 				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
+ 				sceIoLseek(f, 0, SCE_SEEK_SET);
+-				void *buf = vglMalloc(sz);
+-				sceIoRead(f, buf, sz);
++				void *buf = sz ? vglMalloc(sz) : NULL;
++				if (buf && sceIoRead(f, buf, sz) == (int)sz) {
++					unserialize_shader(buf, sz, p->vshader, GL_TRUE);
++				}
+ 				sceIoClose(f);
+-				unserialize_shader(buf, sz, p->vshader, GL_TRUE);
+ 				vgl_free(buf);
+ 			}
+ 		}
+@@ -2444,10 +2501,11 @@ void glLinkProgram(GLuint progr) {
+ 			if (f >= 0) {
+ 				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
+ 				sceIoLseek(f, 0, SCE_SEEK_SET);
+-				void *buf = vglMalloc(sz);
+-				sceIoRead(f, buf, sz);
++				void *buf = sz ? vglMalloc(sz) : NULL;
++				if (buf && sceIoRead(f, buf, sz) == (int)sz) {
++					unserialize_shader(buf, sz, p->fshader, GL_TRUE);
++				}
+ 				sceIoClose(f);
+-				unserialize_shader(buf, sz, p->fshader, GL_TRUE);
+ 				vgl_free(buf);
+ 			}
+ 		}

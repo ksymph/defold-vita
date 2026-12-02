@@ -24,28 +24,31 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 4 — Performance/hardening (in progress, hardware run pending)
+- **Phase:** 4 — Performance/hardening (in progress, cache retest pending)
 - **Last updated:** 2026-12-01
 - **Done:** Phases 1–3.5 code-complete and validated on hardware. The v0.1
   scene holds 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no drops) with 4 draw
   calls and about 94 MiB free; startup is 4.7 s warm with a 3.5 s
   `vglInitExtended`. Phase 3.5 passed run 24: custom LiveArea art and metadata,
   every face button, both sticks, the D-pad, front and rear touch separately and
-  together, and accelerometer/gyro all work in the hardware demo. Phase 4 now
-  adds the measurement harness, a persistent `perf.log`, startup and memory
-  logging, audio starvation counters, per-title shader caches, cache
-  clear/corrupt diagnostics, resume handling, a texture-comparison project, and
-  a scripted validate/build/bundle check.
-- **Remaining for Phase 4:** run the batched hardware session (ten-minute soak,
-  ten cold launches, cache recovery, texture review, suspend/resume) and record
-  the baselines. Fix anything the run exposes.
-- **Blockers:** None. The remaining acceptance criteria need hardware.
+  together, and accelerometer/gyro all work in the hardware demo. Phase 4 adds
+  the measurement harness, a persistent `perf.log`, startup and memory logging,
+  audio starvation counters, per-title shader caches, cache clear/corrupt
+  diagnostics, resume handling, a texture-comparison project, and a scripted
+  validate/build/bundle check. Run 25 validated the soak, repeated launches,
+  textures, low memory, and suspend/resume, and found one real crash: a
+  truncated shader cache made vitaGL trust corrupt offsets and data-abort in the
+  next texture upload. The pinned vitaGL now validates cache files and falls
+  back to compilation.
+- **Remaining for Phase 4:** rerun the cache test with the patched vitaGL
+  (`run26/`), record the run 25 baselines and the cache result, adjust only
+  measured guardrails, and close the phase.
+- **Blockers:** None. The cache recovery retest needs hardware.
 - **Next actions:**
-  1. Install `run25/` and follow `run25/README.txt`.
-  2. Copy `perf.log`, `boot.log`, and the per-launch logs into `run25/`.
-  3. Run `scripts/vita/perf/analyze.py` for smoke, cache, and texture reports.
-  4. Record the results in `KNOWLEDGE.md`, adjust only measured guardrails, and
-     close Phase 4.
+  1. Install `run26/vita-26-cache.vpk` and follow `run26/README.txt`.
+  2. Copy `boot.log`, `perf.log`, and `log.txt` into `run26/`.
+  3. Confirm the second launch with the truncated cache reaches the scene.
+  4. Record the run 25/26 results in `KNOWLEDGE.md` and close Phase 4.
 
 Update this section whenever the current phase or next actions change.
 
@@ -253,7 +256,9 @@ behavior only when a baseline shows a problem. No new feature classes.
    - [x] Store caches per title under
      `ux0:data/Defold/<TITLE_ID>/shader_cache_v1` so games cannot reuse each
      other's caches.
-   - [ ] Verify cold, warm, and corrupt-cache recovery on hardware.
+   - [x] Validate cache headers, matrix offsets, sampler tables, and program
+     sizes in the pinned vitaGL; a truncated file falls back to compilation.
+   - [ ] Verify cold, warm, and corrupt-cache recovery on hardware (run 26).
 5. **Textures**
    - [x] Add `scripts/vita/textures/`: a smooth 256x256 RGBA atlas (PVRTC4), a
      high-frequency 256x256 RGB atlas under `opaque/` (ETC1), and a 256x256 UI

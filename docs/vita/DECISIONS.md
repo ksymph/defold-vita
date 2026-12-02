@@ -302,3 +302,22 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
 - **Consequences:** UI atlases stay sharp without per-texture editor work. ETC1
   is opt-in by path, so RGBA art is safe. The texture test provides a visual and
   log-based regression check.
+
+## ADR-0022: Validate vitaGL shader-cache files before unserializing
+
+- **Date:** 2026-12-01
+- **Status:** accepted
+- **Context:** Run 25's corrupt-cache test truncated the eight cache files to
+  eight bytes. vitaGL read the junk matrix-uniform count, advanced past the
+  buffer, underflowed the program size, and data-aborted in the next texture
+  upload. A crash or power loss can produce the same file state in normal use.
+- **Decision:** Keep a small patch to the pinned vitaGL
+  (`scripts/vita/patches/vitagl-shader-cache-validation.patch`). It bounds the
+  matrix-uniform count, checks every offset and the sampler table against the
+  file size, rejects empty or oversized program data, and leaves the shader
+  source intact so the caller can compile normally. `scripts/vita/build_vitagl.sh`
+  applies the patch after checking out the pinned commit.
+- **Consequences:** A corrupt or partially written cache is ignored and
+  rewritten instead of crashing. The patch is part of the reproducible vitaGL
+  build and must be kept in sync when the pinned commit changes. Cold, warm, and
+  corrupt-cache recovery still need a hardware retest (run 26).
