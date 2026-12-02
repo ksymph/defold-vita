@@ -1,5 +1,5 @@
 diff --git a/source/custom_shaders.c b/source/custom_shaders.c
-index 7e7bc2f..0e1692f 100644
+index 7e7bc2f..77a4edd 100644
 --- a/source/custom_shaders.c
 +++ b/source/custom_shaders.c
 @@ -704,38 +704,90 @@ void *serialize_shader(void *out, size_t *sz, shader *s, GLboolean save_bindings
@@ -111,7 +111,7 @@ index 7e7bc2f..0e1692f 100644
  }
  
  void glCompileShader(GLuint handle) {
-@@ -2037,16 +2091,21 @@ void glCompileShader(GLuint handle) {
+@@ -2037,16 +2091,24 @@ void glCompileShader(GLuint handle) {
  	int fname_len = sprintf(fname, "%s/%s/%02X/%016llX.gxp", vgl_shader_cache_path, s->type == GL_VERTEX_SHADER ? "v" : "f", subdir_hash, hash);
  	SceUID f = sceIoOpen(fname, SCE_O_RDONLY, 0777);
  	if (f >= 0) {
@@ -134,12 +134,15 @@ index 7e7bc2f..0e1692f 100644
 +			vgl_free(buf);
 +			return;
 +		}
++		if (buf) {
++			vgl_log("%s:%d: Invalid shader cache %s, recompiling\n", __FILE__, __LINE__, fname);
++		}
  		vgl_free(buf);
 -		return;
  	}
  #endif
  
-@@ -2429,10 +2488,11 @@ void glLinkProgram(GLuint progr) {
+@@ -2429,10 +2491,13 @@ void glLinkProgram(GLuint progr) {
  			if (f >= 0) {
  				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
  				sceIoLseek(f, 0, SCE_SEEK_SET);
@@ -147,14 +150,16 @@ index 7e7bc2f..0e1692f 100644
 -				sceIoRead(f, buf, sz);
 +				void *buf = sz ? vglMalloc(sz) : NULL;
 +				if (buf && sceIoRead(f, buf, sz) == (int)sz) {
-+					unserialize_shader(buf, sz, p->vshader, GL_TRUE);
++					if (!unserialize_shader(buf, sz, p->vshader, GL_TRUE)) {
++						vgl_log("%s:%d: Invalid shader cache %s, recompiling\n", __FILE__, __LINE__, vert_fname);
++					}
 +				}
  				sceIoClose(f);
 -				unserialize_shader(buf, sz, p->vshader, GL_TRUE);
  				vgl_free(buf);
  			}
  		}
-@@ -2444,10 +2504,11 @@ void glLinkProgram(GLuint progr) {
+@@ -2444,10 +2509,13 @@ void glLinkProgram(GLuint progr) {
  			if (f >= 0) {
  				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
  				sceIoLseek(f, 0, SCE_SEEK_SET);
@@ -162,7 +167,9 @@ index 7e7bc2f..0e1692f 100644
 -				sceIoRead(f, buf, sz);
 +				void *buf = sz ? vglMalloc(sz) : NULL;
 +				if (buf && sceIoRead(f, buf, sz) == (int)sz) {
-+					unserialize_shader(buf, sz, p->fshader, GL_TRUE);
++					if (!unserialize_shader(buf, sz, p->fshader, GL_TRUE)) {
++						vgl_log("%s:%d: Invalid shader cache %s, recompiling\n", __FILE__, __LINE__, frag_fname);
++					}
 +				}
  				sceIoClose(f);
 -				unserialize_shader(buf, sz, p->fshader, GL_TRUE);
