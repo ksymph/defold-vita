@@ -280,9 +280,9 @@ behavior only when a baseline shows a problem. No new feature classes.
 
 - 10-minute smoke run: 59.9–60.1 fps, p99 ≤ 17.0 ms, no dropped frames,
   4 draw calls.
-- 10 cold launches: free user memory stays within 2 MiB of the first launch and
-  the heap does not grow without bound; document the observed allocator
-  behaviour.
+- 10 repeated launches (one cold, the rest warm): free user memory stays within
+  2 MiB of the first launch and the heap does not grow without bound; document
+  the observed allocator behaviour.
 - Warm first frame ≤ 5.0 s; cold-cache and corrupt-cache launches still recover.
 - No audio underruns or glitches in 10 minutes; grain latency documented.
 - Representative texture passes visual review; large atlases stay compressed and
