@@ -36,19 +36,26 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   audio starvation counters, per-title shader caches, cache clear/corrupt
   diagnostics, resume handling, a texture-comparison project, and a scripted
   validate/build/bundle check. Run 25 validated the soak, repeated launches,
-  textures, low memory, and suspend/resume, and found one real crash: a
-  truncated shader cache made vitaGL trust corrupt offsets and data-abort in the
-  next texture upload. The pinned vitaGL now validates cache files and falls
-  back to compilation.
-- **Remaining for Phase 4:** rerun the cache test with the patched vitaGL
-  (`run26/`), record the run 25 baselines and the cache result, adjust only
-  measured guardrails, and close the phase.
-- **Blockers:** None. The cache recovery retest needs hardware.
+  textures, and low memory, and found one real crash: a truncated shader cache
+  made vitaGL trust corrupt offsets and data-abort in the next texture upload.
+  The pinned vitaGL now validates cache files and falls back to compilation.
+  Run 25 did not show a resume event, so suspend/resume moves to the run 26
+  spot-check. The soak also showed a measurement-induced drop per report from
+  the double log flush; the perf logger now excludes startup and flushes once
+  per report.
+- **Remaining for Phase 4:** rerun the cache test with the patched vitaGL,
+  check two minutes of pacing and one suspend/resume with the new perf logger
+  (`run26/`), record the results, adjust only measured guardrails, and close the
+  phase.
+- **Blockers:** None. The cache, pacing, and resume retests need hardware.
 - **Next actions:**
   1. Install `run26/vita-26-cache.vpk` and follow `run26/README.txt`.
-  2. Copy `boot.log`, `perf.log`, and `log.txt` into `run26/`.
-  3. Confirm the second launch with the truncated cache reaches the scene.
-  4. Record the run 25/26 results in `KNOWLEDGE.md` and close Phase 4.
+  2. Run `run26/vita-26-smoke.vpk` for two minutes and press PS once to resume.
+  3. Copy `boot.log`, `perf.log`, `log-cache.txt`, and `log-pacing.txt` into
+     `run26/`.
+  4. Confirm the corrupt-cache launch reaches the scene, the pacing reports have
+     no drops, and exactly one resume event is logged.
+  5. Record the run 25/26 results in `KNOWLEDGE.md` and close Phase 4.
 
 Update this section whenever the current phase or next actions change.
 

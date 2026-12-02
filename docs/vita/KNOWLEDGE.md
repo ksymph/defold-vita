@@ -437,6 +437,19 @@ must be checked on hardware. Use `run26` or a later run for that path.
   splashscreen cost about 1 s after init, not inside it. The 3.5 s is
   GXM/shader-patcher initialization and is accepted; do not chase it further.
   Warm release pacing is unchanged at 59.9 fps (avg 16.68 ms, 4 draws).
+- Run 25 (hardware, 2026-12-01): the smoke scene held 59.9 fps, p99 16.8 ms,
+  and 4 draws. Free user memory was 96,256 KiB at the end of every launch and
+  the heap settled around 12.3 MiB, with 0 KiB drift across nine launches. The
+  cold first swap was 5.0 s, warm 4.68-4.73 s, and the cache held 8 files. The
+  texture test logged PVRTC4 (11) and ETC1 (12), with no transcode line for the
+  UI atlas; smooth gradients, the alpha ramp, and crisp UI text passed visual
+  review, while the 8px ETC1 checkerboard blurred as expected. The 64 MiB
+  low-memory launch still reached the scene.
+- The run 25 soak showed about one dropped frame per five-second report once
+  `perf.log` grew. The logger was flushing both `log.txt` and `perf.log` for the
+  pacing and memory lines. It now excludes the first 60 frames, writes periodic
+  reports only to `perf.log`, and flushes once per report. Recheck pacing in
+  run 26.
 
 ### Shaders
 

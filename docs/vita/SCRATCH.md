@@ -18,15 +18,22 @@ short.
   (`scripts/vita/perf/`), persistent `perf.log`, audio counters, per-title shader
   cache, cache diagnostics, resume handling, texture project, and
   `scripts/vita/check.sh` are in. The tooling check and focused Bob tests pass.
-- Run 25 hardware results: the smoke soak, repeated launches, textures, low
-  memory, and suspend/resume passed. The second cache-test launch crashed: the
-  truncated cache header made vitaGL underflow the program size and data-abort
-  in the next texture upload. The pinned vitaGL now validates cache files.
+- Run 25 hardware results: the smoke soak, repeated launches, textures, and low
+  memory passed. Free memory was stable at 96,256 KiB and the heap around
+  12.3 MiB. Textures logged PVRTC4/ETC1 and the UI stayed uncompressed; the
+  screenshots look right. No resume event was logged, so suspend/resume is still
+  unverified. The second cache-test launch crashed: the truncated cache header
+  made vitaGL underflow the program size and data-abort in the next texture
+  upload. The pinned vitaGL now validates cache files.
+- The soak also showed one measurement-induced drop per report from flushing
+  both log.txt and perf.log. The logger now excludes the first 60 frames and
+  flushes perf.log once per report.
 - Pending hardware run 26: rerun the cache test with the patched vitaGL
-  (`run26/vita-26-cache.vpk`). The other run 25 results remain valid.
-- Open measurement questions: actual `mallinfo` drift, whether a 10-minute run
-  stays under p99 17 ms, whether the mixer ever starves, and whether ETC1 and
-  PVRTC4 look acceptable at full size. The run 25 perf log is in `run25/`.
+  (`run26/vita-26-cache.vpk`), run smoke for two minutes to check zero drops,
+  and press PS once to verify the resume event.
+- Open measurement questions: whether the reduced perf logging removes all
+  drops, whether the mixer ever starves over a longer run, and whether the
+  resume gap guard fires on hardware.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
   platforms use libnogg; see ADR-0015 for the split.
 
