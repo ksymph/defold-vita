@@ -353,14 +353,9 @@ function editor.bundle.create(config, output_directory, extra_bob_opts)
     bob_opts.all_packages = config.liveupdate and not config.contentless or nil
     bob_opts.output = "build/default_bundle/"
 
-    if not editor.external_file_attributes(output_directory).exists then
-        if editor.platform:sub(-#"win32") == "win32" then
-            editor.execute("cmd.exe", "/c", "mkdir", output_directory:gsub("/", "\\"), {reload_resources = false})
-        else
-            editor.execute("mkdir", "-p", output_directory, {reload_resources = false})
-        end
-    end
-
+    -- Bob creates the bundle output directory itself. Creating it here with an
+    -- external mkdir/cmd.exe process makes bundling depend on the editor's PATH
+    -- and fails when the process cannot be spawned.
     editor.bob(bob_opts, "resolve", "build", "bundle")
 
     if editor.prefs.get("bundle.open-output-directory") then

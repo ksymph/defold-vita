@@ -420,6 +420,37 @@
                 [{} commands]]
                @calls))))))
 
+(deftest bundle-does-not-spawn-directory-command-test
+  ;; Verifies that bundling does not create the output directory with an external
+  ;; mkdir/cmd.exe process. Bob creates it itself; spawning a process made editor
+  ;; bundling fail when the editor could not spawn one from its environment.
+  (test-util/with-loaded-project
+    (let [calls (atom [])]
+      (reload-editor-scripts! project :invoke-bob!
+                              (fn capture-bob-call! [options commands]
+                                (swap! calls conj
+                                       [(select-keys options ["bundle-output" "output"])
+                                        commands])
+                                (future/completed nil)))
+      (let [rt (:rt (g/with-auto-evaluation-context evaluation-context
+                      (extensions/ext-state project evaluation-context)))
+            bundle (rt/invoke-immediate-1 rt
+                                          (rt/bind rt (rt/read "return function()
+                                           editor.prefs.set('bundle.open-output-directory', false)
+                                           editor.execute = function()
+                                               error('bundle must not spawn an external command')
+                                           end
+                                           editor.external_file_attributes = function()
+                                               return {exists = false, is_file = false, is_directory = false}
+                                           end
+                                           editor.bundle.create({variant = 'debug'}, '/tmp/defold-bundle-output-does-not-exist')
+                                         end")))]
+        @(rt/invoke-suspending-1 rt bundle)
+        (is (= [[{"bundle-output" "/tmp/defold-bundle-output-does-not-exist"
+                  "output" "build/default_bundle/"}
+                 ["resolve" "build" "bundle"]]]
+               @calls))))))
+
 (deftest project-editor-script-change-stays-reload-needed-after-library-reload-test
   (test-util/with-loaded-project "test/resources/editor_extensions/commands_project"
     (let [script-node (test-util/resource-node project "/test.editor_script")
