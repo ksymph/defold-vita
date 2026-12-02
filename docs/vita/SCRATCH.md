@@ -30,12 +30,17 @@ short.
   launch no longer crashed. Pacing improved from one drop per report to one
   56 ms frame in ~50 s. No resume event appeared, so the PS press is either
   missing or the gap guard does not see the suspension.
-- Pending hardware run 27: the perf writer thread is in. Run smoke for ten
-  minutes, press PS once, and check for zero drops plus one `perf resume` /
-  `resume event`.
-- Open measurement questions: whether the writer thread removes the last drop,
-  whether the resume gap guard fires on hardware, and whether the mixer ever
-  starves over a longer run.
+- Run 27 hardware results: suspend/resume passed. One `resume event` at 226.7 s
+  and one `perf resume`, with clean reports before and after. The ten-minute
+  soak held 59.9 fps, p99 16.8 ms, 4 draws, and 33 drops in 117 reports
+  (0.09%). `report_ms` ~0.8 ms and `mem_ms` ~0.5 ms, so the logger body is not
+  the cause. Single 33-58 ms frames remain, plus a 2 s cluster around report 90
+  (388-770 ms).
+- Open question: what happened around 7.5 minutes in run 27? If it was a system
+  overlay, screen dim, or memory-card stall, the 0.09% drop rate is an external
+  baseline. If it was not, a control soak with reports buffered until close is
+  the next experiment; the writer thread already moved periodic I/O off the
+  frame thread.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
   platforms use libnogg; see ADR-0015 for the split.
 

@@ -40,20 +40,22 @@ A 2D Defold project can be built as a VPK and run on hardware with:
   made vitaGL trust corrupt offsets and data-abort in the next texture upload.
   The pinned vitaGL now validates cache files and falls back to compilation.
   Run 26 confirmed corrupt-cache recovery: both `DEFOLDCCH` launches reached
-  first swap and the second no longer crashed. Pacing improved to one 56 ms
-  frame in about 50 seconds, so the perf logger now hands `perf.log` writes to a
-  writer thread and measures the report body separately. Run 26 still showed no
-  resume event, so suspend/resume remains unverified.
-- **Remaining for Phase 4:** run the writer-thread build for a soak and one
-  suspend/resume (`run27/`), confirm zero drops and one resume event, record the
-  final baselines, and close the phase.
-- **Blockers:** None. The pacing and resume retest needs hardware.
+  first swap and the second no longer crashed. Run 27 confirmed suspend/resume:
+  one `resume event` at 226.7 s and one `perf resume`, with clean reports on
+  both sides. The ten-minute run held 59.9 fps, p99 16.8 ms, and 4 draws over
+  117 reports, with 33 dropped frames (about 0.09%). `report_ms` and `mem_ms`
+  stayed around 1 ms, so the logger body is not the cause. Most drops are single
+  33-58 ms frames; a 2 s cluster near report 90 needs interpretation.
+- **Remaining for Phase 4:** explain the isolated 2 s cluster around 7.5
+  minutes in run 27, then record a realistic final guardrail. No feature work
+  remains.
+- **Blockers:** None. One hardware observation is needed for the cluster.
 - **Next actions:**
-  1. Install `run27/vita-27-smoke.vpk`.
-  2. Run it for ten minutes, press PS once, wait a few seconds, and resume.
-  3. Copy `boot.log`, `perf.log`, and `log.txt` into `run27/`.
-  4. Confirm p99 ≤ 17 ms, zero drops, and exactly one resume event.
-  5. Record the final baselines in `KNOWLEDGE.md` and close Phase 4.
+  1. Confirm whether the run 27 cluster coincided with a PS press, system
+     overlay, screen dim, or other system activity.
+  2. If it was external, record the final baselines and close Phase 4.
+  3. If it was not, run a control soak with reports buffered until close to
+     separate filesystem stalls from renderer stalls.
 
 Update this section whenever the current phase or next actions change.
 

@@ -392,10 +392,10 @@ reports are written to `perf.log` only; `log.txt` keeps the startup marker,
 `perf.log`: the main thread queues lines under a mutex, and the thread does the
 `fputs`/`fflush` work. `report_ms` in the perf line measures the report body
 (qsort and memory queries), and `mem_ms` isolates the memory query; neither
-includes the file write. On run 25 the double `log.txt`
-and `perf.log` flush caused about one dropped frame per five-second report; run
-26 still had one drop in about 50 seconds with one flush per report, so the
-writer thread moves the remaining filesystem latency off the frame thread.
+includes the file write. On run 25 the double `log.txt` and `perf.log` flush
+caused about one dropped frame per five-second report; run 26 still had one drop
+in about 50 seconds with one flush per report, so the writer thread moves the
+remaining filesystem latency off the frame thread.
 
 ### Emulator checks
 
@@ -459,10 +459,19 @@ must be checked on hardware. Use `run26` or a later run for that path.
   `DEFOLDCCH` launches had 8 cache files before init, logged
   `shader cache corrupted for test`, and reached first swap at about 4.8 s; the
   second launch no longer crashed. Pacing improved to one 56 ms frame in about
-  50 seconds, so the periodic flush is still occasionally visible. The smoke
-  launch had no `resume event` after the requested PS press, so suspend/resume
-  is still unverified; run 27 adds the writer thread and repeats the resume
-  check.
+  50 seconds, so the periodic flush was still occasionally visible. The smoke
+  launch had no `resume event` after the requested PS press.
+- Run 27 (hardware, 2026-12-02): suspend/resume works. `boot.log` recorded one
+  `resume event` at 226.7 s and `perf.log` one `perf resume`; the reports
+  before and after are clean. The ten-minute smoke run held 59.9 fps, p99
+  16.8 ms, and 4 draws over 117 reports, with 33 dropped frames (about 0.09%).
+  Most were single 33-58 ms frames; a 2 s cluster around report 90 reached
+  388-770 ms. `report_ms` was about 0.8 ms and `mem_ms` about 0.5 ms, so the
+  logger body is not the cause and moving file writes to a writer thread did not
+  remove the single drops. The cluster timing suggests a system overlay, screen
+  dim, or memory-card stall rather than a renderer regression. Run 27 is the
+  current hardware baseline; the 2 s cluster is the one remaining item to
+  explain.
 
 ### Shaders
 
