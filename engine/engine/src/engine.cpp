@@ -122,6 +122,7 @@ extern uint32_t      DEBUG_SPC_SIZE;
 
 #if defined(DM_PLATFORM_VITA)
 #include <platform_vita_perf.h>
+#include <platform_vita_settings.h>
 #endif
 
 DM_PROPERTY_EXTERN(rmtp_Script);
@@ -1376,6 +1377,7 @@ namespace dmEngine
         // is captured, but before graphics initialization so a shader failure
         // still leaves a diagnostic trace.
 #if defined(DM_PLATFORM_VITA)
+        dmVitaSettings::Initialize(engine->m_Config);
         dmVitaPerf::Initialize(engine->m_Config);
 #endif
 

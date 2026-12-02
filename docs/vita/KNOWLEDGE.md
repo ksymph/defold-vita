@@ -222,6 +222,11 @@ collection from `app0:`. This is emulator validation only; it does not exercise
 - `sceAudioOut` provides stereo output; feed it from Defold's mixer.
 - The `MAIN` output port only accepts 48000 Hz. Open it at 48 kHz and let the
   mixer resample; 44.1 kHz returns `SCE_AUDIO_OUT_ERROR_INVALID_SAMPLE_FREQ`.
+- The device logs `Vita audio: 48000 Hz, grain N frames (M ms), stereo` at open,
+  a `queued/padded/starvations/errors` summary about once a minute, and a final
+  summary at close. A starvation is a gap over 1.5x the grain duration between
+  queue calls, which means the mixer missed its deadline. `padded` counts short
+  frames that were zero-filled to the grain size.
 - Keep WAV and OGG decoders; Opus is optional.
 - Upstream builds OGG support from libnogg (`external/libnogg/decoder.cmake`).
   Vita keeps `decoder_stb_vorbis.cpp` and exports `AudioDecoderStbVorbis`
@@ -251,6 +256,10 @@ collection from `app0:`. This is emulator validation only; it does not exercise
   Values are in m/s² (`acceleration * 9.80665`).
 - Keyboard/mouse APIs can return zero/false.
 - Safe area is the full 960×544 screen.
+- Run 24 validated the hardware demo: custom LiveArea icon/background/start
+  image, title and version, all ten buttons, both sticks, the D-pad, front and
+  rear touch separately and together, and accelerometer/gyro. It also validated
+  the Star Catcher game using stick/D-pad, front touch, rear touch, and tilt.
 
 ### Vita Lua module
 
@@ -271,6 +280,17 @@ in the shared Lua state:
 - Keep touch and motion reads on the main thread. `sceTouchPeek` and
   `sceMotionGetState` are cheap and non-destructive, so polling every frame is
   fine.
+
+### Lifecycle
+
+- The Vita reports only the resume half of a suspend/resume cycle through
+  `sceAppMgrReceiveSystemEvent`. The window backend polls it every frame and, on
+  `SCE_APPMGR_SYSTEMEVENT_ON_RESUME`, logs `resume event`, drops the partial perf
+  window, and calls the engine's iconify-restored and focus-gained callbacks.
+  The iconify callback resets `m_PreviousFrameTime`, so the first post-resume
+  frame does not carry the whole suspension as its delta.
+- `boot.log` also records `resume event`, so a hardware run can confirm the path
+  fired.
 
 ### Crash, profiler, debugger
 
@@ -314,15 +334,22 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
 - Initialize with `vglInitExtended` or `vglInitWithCustomThreshold`; set a RAM
   threshold that leaves room for Defold and game data.
 - Call `vglSetSemanticBindingMode(VGL_MODE_POSTPONED)`.
-- Set `vglSetShaderCachePath("ux0:data/Defold/shader_cache_v1")` before init.
+- Set `vglSetShaderCachePath("ux0:data/Defold/<TITLE_ID>/shader_cache_v1")` before
+  init. The title id comes from `sceAppMgrAppParamGetString(0, 12, ...)`, so two
+  games cannot reuse each other's cache after a title switch.
 - Vsync: use `vglWaitVblankStart(GL_TRUE)`. Swap with
   `vglSwapBuffers(GL_FALSE)`; the boolean is common-dialog state, not vsync.
 - Runtime shader compilation uses Sony's `libshacccg.suprx`. It must exist on the
   console; do not bundle it. Document it as a user prerequisite.
 - Shader compilation can be slow and sensitive to heap pressure. The window
-  backend sets `vglSetShaderCachePath("ux0:data/Defold/shader_cache_v1")` before
-  `vglInitExtended` and logs the number of cache files at window open. Prewarm
-  policy is still a Phase 4 task.
+  backend sets the per-title cache path before `vglInitExtended` and logs the
+  number of cache files before and after init. Prewarm policy is still a Phase 4
+  task.
+- Diagnostic project settings: `vita.shader_cache = 0` disables the cache,
+  `vita.shader_cache_clear = 1` deletes it before init on every launch, and
+  `vita.shader_cache_corrupt = 1` truncates existing cache files to an invalid
+  payload. The last two exist to test cold and corrupt-cache recovery; leave them
+  at `0` normally.
 
 ### Frame stats
 
@@ -332,6 +359,14 @@ then logs `perf` lines with frame time avg/p99/max, fps, slow (>1.5x target) and
 dropped (>2x target) frame counts, draw calls, free memory, and heap use. Intended
 for hardware measurement; it is off by default. Start it after the log file is
 open; reporting begins after the first presented frame.
+
+The same lines are appended to `ux0:data/Defold/perf.log`, which survives
+`log.txt` being overwritten on each launch. It also records `=== launch` markers,
+`First presented frame`, `perf start` (first-frame memory), `perf mem` (with
+`vglMemFree` and allocator free blocks), and `perf resume`. The file is capped at
+512 KiB and restarted on the next launch after that. Use
+`scripts/vita/perf/analyze.py` to turn the file into a pass/fail report; see
+`scripts/vita/perf/README.md`.
 
 ### Performance baseline
 
@@ -417,6 +452,18 @@ open; reporting begins after the first presented frame.
   texture; uncompressed RGBA costs VRAM.
 - Keep textures ≤2048 where possible; the GPU can do larger, but memory and
   cache behavior are worse.
+- The default profile lists PVRTC4 before ETC1, so square RGB and RGBA atlases
+  both choose PVRTC4 (`RGB_PVRTC_4BPPV1`/`RGBA_PVRTC_4BPPV1`). ETC1 is used when
+  a profile puts `TEXTURE_FORMAT_RGB_ETC1` first, as the texture test's
+  `opaque/` profile does. Do not put ETC1 first in a profile that also receives
+  RGBA art: `pickOptimalFormat` does not drop alpha for ETC1.
+- The built-in profile has an `Uncompressed` profile and path rules for `**/ui/**`
+  and `**/gui/**`. Use those directories (or add your own path rules) for UI
+  atlases that must stay crisp. Fonts are generated as uncompressed textures and
+  do not use the texture profile.
+- Vita builds log `Vita texture: <path> format=<n>` for every transcoded texture.
+  Format 11 is RGBA PVRTC4, 12 is RGB ETC1, and uncompressed textures do not emit
+  the line. `scripts/vita/textures/` is the reference project.
 
 ### What v1 avoids
 
@@ -507,6 +554,12 @@ Use the LuaJITVita port rather than disabling JIT.
   and `--with-symbols`; `VitaBundler` does its own ELF conversion.
 - Add a `vita` context to `template.appmanifest` and Vita entries to
   `app_manifest.clj` when editor support is added.
+- `scripts/vita/check.sh` runs the CLI validate/build/bundle path and inspects
+  the VPK for `eboot.bin`, `param.sfo`, `game.projectc`, `game.arci`,
+  `game.arcd`, and `game.dmanifest`. Run it after Bob or bundler changes.
+- `scripts/vita/perf/build.sh` builds `runN/` packages; `analyze.py` reads
+  `perf.log`, `boot.log`, and the saved `log.txt` files. Keep `scripts/vita/bench/`
+  and the swept real-project list as regression inputs.
 
 ## Feature validation
 
@@ -602,6 +655,9 @@ pre-bundle validation command is the intended v1 design.
 | `render.*` in a game script | "You can only access render.* functions ... from a render script instance" and the rest of `init` is skipped | Keep render APIs in `.render_script`; use `sys.get_config_*` or `window.*` elsewhere |
 | ParticleFX play from `init` | Component has not been created yet; the play message is lost and no particle instance exists | Post from the first `update` frame, after all components exist |
 | ParticleFX message name | `msg.post("#id", "play_particlefx")` is silently dropped; the DDF name is `play_particle_fx` | Use `particlefx.play("#id")` or the exact `play_particle_fx` message id |
+| Shared shader cache path | A second game reuses or corrupts another title's cache | Store caches under `ux0:data/Defold/<TITLE_ID>/shader_cache_v1`; the window backend derives the title id from `sceAppMgrAppParamGetString(0, 12, ...)` |
+| ETC1 listed before PVRTC4 for RGBA art | Alpha is lost because ETC1 has no alpha and `pickOptimalFormat` does not drop it | Use a separate `opaque/` path profile for ETC1; keep PVRTC4 first in profiles that also receive RGBA |
+| `log.txt` overwritten per launch | A multi-launch test loses earlier runs | Read the appended `perf.log` and `boot.log`; save `log.txt` after the run you care about |
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |
 | Uncompressed textures | VRAM exhaustion | PVRTC/ETC1 profile and square atlases |
 | Missing `libshacccg.suprx` | Shader compile fails | Document prerequisite; test on hardware |

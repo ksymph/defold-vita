@@ -23,6 +23,7 @@
 #include <math.h>
 #include <sys/stat.h>
 
+#include <psp2/appmgr.h>
 #include <psp2/ctrl.h>
 #include <psp2/touch.h>
 #include <psp2/motion.h>
@@ -36,18 +37,20 @@
 #include <dlib/array.h>
 #include <dlib/dstrings.h>
 #include <dlib/log.h>
+#include <dlib/path.h>
 #include <dlib/time.h>
 
 #include "window.hpp"
 #include "platform_window_constants.h"
 #include "platform_vita_perf.h"
+#include "platform_vita_settings.h"
 
 #define VITA_WIDTH  960
 #define VITA_HEIGHT 544
 
 // Bump this when the vitaGL shader-cache format or build flags change so a
 // previously written cache cannot be loaded by an incompatible library.
-#define VITA_SHADER_CACHE_PATH "ux0:data/Defold/shader_cache_v1"
+#define VITA_SHADER_CACHE_DIR "shader_cache_v1"
 
 #define VITA_GAMEPAD_GUID "56544100000000000000000000000000"
 #define VITA_GAMEPAD_NAME "PS Vita Controller"
@@ -161,6 +164,99 @@ namespace dmPlatform
             }
         }
         sceIoClose(dir);
+    }
+
+    static void RemoveCacheFiles(const char* path, int depth)
+    {
+        if (depth <= 0)
+            return;
+
+        SceUID dir = sceIoDopen(path);
+        if (dir < 0)
+            return;
+
+        SceIoDirent entry;
+        while (sceIoDread(dir, &entry) > 0)
+        {
+            if (strcmp(entry.d_name, ".") == 0 || strcmp(entry.d_name, "..") == 0)
+                continue;
+
+            char child[512];
+            dmSnPrintf(child, sizeof(child), "%s/%s", path, entry.d_name);
+            if (SCE_S_ISDIR(entry.d_stat.st_mode))
+            {
+                RemoveCacheFiles(child, depth - 1);
+                sceIoRmdir(child);
+            }
+            else
+            {
+                sceIoRemove(child);
+            }
+        }
+        sceIoClose(dir);
+    }
+
+    // Diagnostic path for the cache-recovery test: truncate every cache file to
+    // a short, invalid payload so vitaGL has to discard and rebuild it.
+    static void CorruptCacheFiles(const char* path, int depth)
+    {
+        if (depth <= 0)
+            return;
+
+        SceUID dir = sceIoDopen(path);
+        if (dir < 0)
+            return;
+
+        static const uint8_t junk[8] = { 0xA5, 0x5A, 0x00, 0xFF, 0x13, 0x37, 0x42, 0x99 };
+        SceIoDirent entry;
+        while (sceIoDread(dir, &entry) > 0)
+        {
+            if (strcmp(entry.d_name, ".") == 0 || strcmp(entry.d_name, "..") == 0)
+                continue;
+
+            char child[512];
+            dmSnPrintf(child, sizeof(child), "%s/%s", path, entry.d_name);
+            if (SCE_S_ISDIR(entry.d_stat.st_mode))
+            {
+                CorruptCacheFiles(child, depth - 1);
+            }
+            else
+            {
+                SceUID fd = sceIoOpen(child, SCE_O_WRONLY | SCE_O_TRUNC, 0777);
+                if (fd >= 0)
+                {
+                    sceIoWrite(fd, junk, sizeof(junk));
+                    sceIoClose(fd);
+                }
+            }
+        }
+        sceIoClose(dir);
+    }
+
+    static void GetTitleId(char* title_id, uint32_t title_id_len)
+    {
+        dmStrlCpy(title_id, "DEFOLDVIT", title_id_len);
+        // Parameter 12 is the nine-character title id on SceAppMgr.
+        if (sceAppMgrAppParamGetString(0, 12, title_id, title_id_len) < 0)
+            dmStrlCpy(title_id, "DEFOLDVIT", title_id_len);
+
+        for (char* p = title_id; *p; ++p)
+        {
+            if (!((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') ||
+                  (*p >= '0' && *p <= '9') || *p == '_'))
+                *p = '_';
+        }
+    }
+
+    // Keep shader caches per title. Several homebrew games share
+    // ux0:data/Defold, and a cache keyed only by shader source hash could be
+    // reused by a different game after a title switch.
+    static void GetShaderCachePath(char* path, uint32_t path_len)
+    {
+        char title_id[16];
+        GetTitleId(title_id, sizeof(title_id));
+        dmSnPrintf(path, path_len, "ux0:data/Defold/%s/%s",
+            title_id, VITA_SHADER_CACHE_DIR);
     }
 
     static void ResetTouches(dmWindow* window)
@@ -316,11 +412,41 @@ namespace dmPlatform
         window->m_WindowHeight = params.m_Height ? params.m_Height : VITA_HEIGHT;
         window->m_SwapInterval = 1;
 
-        VitaBootLog("OpenWindow start %ux%u", window->m_WindowWidth, window->m_WindowHeight);
-        EnsureDirectory(VITA_SHADER_CACHE_PATH);
-        VitaBootLog("shader cache directory ready");
-        vglSetShaderCachePath(VITA_SHADER_CACHE_PATH);
-        VitaBootLog("shader cache path set");
+        char title_id[16];
+        GetTitleId(title_id, sizeof(title_id));
+        VitaBootLog("OpenWindow start %ux%u title=%s",
+            window->m_WindowWidth, window->m_WindowHeight, title_id);
+
+        char cache_path[DMPATH_MAX_PATH];
+        GetShaderCachePath(cache_path, sizeof(cache_path));
+        EnsureDirectory(cache_path);
+        VitaBootLog("shader cache directory ready: %s", cache_path);
+
+        const bool cache_enabled = dmVitaSettings::ShaderCacheEnabled();
+        if (cache_enabled)
+        {
+            if (dmVitaSettings::ShaderCacheClear())
+            {
+                RemoveCacheFiles(cache_path, 4);
+                VitaBootLog("shader cache cleared");
+            }
+            if (dmVitaSettings::ShaderCacheCorrupt())
+            {
+                CorruptCacheFiles(cache_path, 4);
+                VitaBootLog("shader cache corrupted for test");
+            }
+
+            int cache_before = 0;
+            CountCacheFiles(cache_path, &cache_before, 4);
+            VitaBootLog("shader cache files before %d", cache_before);
+            vglSetShaderCachePath(cache_path);
+            VitaBootLog("shader cache path set");
+        }
+        else
+        {
+            VitaBootLog("shader cache disabled");
+        }
+
         vglSetSemanticBindingMode(VGL_MODE_POSTPONED);
         VitaBootLog("calling vglInitExtended");
 
@@ -330,9 +456,12 @@ namespace dmPlatform
         GLboolean init_result = vglInitExtended(0x800000, window->m_WindowWidth,
             window->m_WindowHeight, 0x6000000, SCE_GXM_MULTISAMPLE_NONE);
         VitaBootLog("vglInitExtended returned %d", (int)init_result);
-        int cache_files = 0;
-        CountCacheFiles(VITA_SHADER_CACHE_PATH, &cache_files, 4);
-        VitaBootLog("shader cache files %d", cache_files);
+        if (cache_enabled)
+        {
+            int cache_files = 0;
+            CountCacheFiles(cache_path, &cache_files, 4);
+            VitaBootLog("shader cache files %d", cache_files);
+        }
         window->m_InitializedVitaGL = 1;
         window->m_WindowOpened = 1;
         window->m_PadValid = false;
@@ -572,8 +701,37 @@ namespace dmPlatform
     {
     }
 
+    static void PollSystemEvents(dmWindow* window)
+    {
+        // The Vita only reports the resume half of a suspend/resume cycle. Let
+        // the engine reset its frame clock and resume sound/physics when it
+        // arrives; without this the first post-resume frame carries the whole
+        // suspension time as its delta.
+        SceAppMgrSystemEvent event;
+        while (sceAppMgrReceiveSystemEvent(&event) == 0)
+        {
+            if (event.systemEvent != SCE_APPMGR_SYSTEMEVENT_ON_RESUME)
+                continue;
+
+            VitaBootLog("resume event");
+            dmVitaPerf::OnResume();
+
+            if (window->m_CreateParams.m_IconifyCallback)
+            {
+                window->m_CreateParams.m_IconifyCallback(
+                    window->m_CreateParams.m_IconifyCallbackUserData, 0);
+            }
+            if (window->m_CreateParams.m_FocusCallback)
+            {
+                window->m_CreateParams.m_FocusCallback(
+                    window->m_CreateParams.m_FocusCallbackUserData, 1);
+            }
+        }
+    }
+
     void PollEvents(HWindow window)
     {
+        PollSystemEvents(window);
         PollTouch(window);
         PollMotion(window);
     }

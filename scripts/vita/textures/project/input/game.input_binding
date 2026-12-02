@@ -1,0 +1,16 @@
+gamepad_trigger {
+  input: GAMEPAD_RPAD_DOWN
+  action: "smooth"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_LEFT
+  action: "detail"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_RIGHT
+  action: "ui"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_UP
+  action: "all"
+}

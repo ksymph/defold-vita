@@ -1,0 +1,18 @@
+name: "main"
+instances {
+  id: "smooth"
+  prototype: "/main/smooth.go"
+}
+instances {
+  id: "detail"
+  prototype: "/main/detail.go"
+}
+instances {
+  id: "ui"
+  prototype: "/main/ui.go"
+}
+instances {
+  id: "textures"
+  prototype: "/main/textures.go"
+}
+scale_along_z: 0

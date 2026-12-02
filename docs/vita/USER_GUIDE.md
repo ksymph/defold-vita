@@ -100,6 +100,7 @@ livearea_startup = /vita/startup.png
 livearea_template = /vita/template.xml
 frame_stats = 1
 frame_stats_interval = 5
+shader_cache = 1
 ```
 
 | Setting | Meaning |
@@ -113,6 +114,15 @@ frame_stats_interval = 5
 | `vita.livearea_template` | Optional `template.xml` override. |
 | `vita.frame_stats` | Set to 1 to log a `perf` line at runtime. |
 | `vita.frame_stats_interval` | Seconds between `perf` lines. |
+| `vita.shader_cache` | 1 keeps a per-title shader cache. 0 forces recompiles. |
+| `vita.shader_cache_clear` | Diagnostic: 1 deletes the cache before startup on every launch. |
+| `vita.shader_cache_corrupt` | Diagnostic: 1 truncates existing cache files before startup. |
+| `vita.test_reserve_mb` | Diagnostic: reserve this many MiB before startup to simulate low memory. |
+
+The shader cache lives at
+`ux0:data/Defold/<TITLE_ID>/shader_cache_v1`. It is per title, so two games do
+not share or overwrite each other's compiled shaders. Leave the clear and corrupt
+settings at 0 for normal builds; they exist to test cache recovery.
 
 If you leave the image or template settings empty, the bundler generates simple
 placeholders so the VPK still installs.
@@ -327,6 +337,26 @@ if vita and vita.get_motion then
 end
 ```
 
+## Textures
+
+Build with `--texture-compression` (or the editor's texture-compression option)
+to use the Vita texture profiles. The defaults are:
+
+- Square RGBA and RGB atlases use PVRTC4.
+- Atlases under a `ui/` or `gui/` path stay uncompressed, so text and thin lines
+  remain sharp.
+- Bitmap fonts are generated uncompressed.
+
+ETC1 is available for opaque art. Put those atlases under an `opaque/` path and
+give them a profile that lists `TEXTURE_FORMAT_RGB_ETC1` first. Do not put ETC1
+first in a profile that also receives RGBA art, because ETC1 has no alpha
+channel. `scripts/vita/textures/` is a working example with a smooth PVRTC4
+atlas, an ETC1 atlas, and an uncompressed UI atlas.
+
+Vita builds log `Vita texture: <path> format=<n>` for each transcoded texture.
+Format 11 is RGBA PVRTC4, format 12 is RGB ETC1, and uncompressed textures do
+not log the line.
+
 ## Build and install
 
 ### Command line
@@ -396,21 +426,40 @@ does not go away.
 
 With `vita.frame_stats = 1`, the engine writes a `perf` line every
 `vita.frame_stats_interval` seconds. It includes frame time, draw calls, and
-free memory. The validated smoke scene runs at about 60 fps with 4 draw calls
-and about 94 MiB free.
+free memory. The same data is appended to `ux0:data/Defold/perf.log`, which
+survives the per-launch overwrite of `log.txt` and also records first-frame
+memory and resume events. The validated smoke scene runs at about 60 fps with
+4 draw calls and about 94 MiB free.
 
 Startup is about 4.7 seconds to the first frame on a warm cache. Most of that is
 `vglInitExtended` (about 3.5 seconds) and is a known cost, not a bug.
+
+The fork includes a measurement harness for repeated runs:
+
+```sh
+scripts/vita/perf/build.sh --run 25 --output-dir <runs-dir> \
+    --engine "$DYNAMO_HOME/bin/armv7-vita/dmengine_release" --project all
+scripts/vita/perf/analyze.py <runs-dir>/run25
+```
+
+`scripts/vita/perf/README.md` explains the session, the console files to copy,
+and the pass/fail thresholds. `scripts/vita/check.sh` runs the CLI
+validate/build/bundle path and inspects the VPK.
 
 ## Things to know
 
 - **Audio runs at 48 kHz.** The Vita's main audio port rejects 44.1 kHz; the
   engine reports 48 kHz and Defold resamples as needed.
-- **Textures use PVRTC or ETC1.** Large RGBA textures become PVRTC4. ETC2 is
-  avoided because vitaGL decodes it in software.
+- **Textures use PVRTC4 by default.** `ui/` and `gui/` atlases stay uncompressed;
+  `opaque/` atlases can opt into ETC1. ETC2 is avoided because vitaGL decodes it
+  in software.
 - **LiveArea PNGs are strict.** They must be 8-bit indexed and non-interlaced.
   The bundler converts ordinary PNGs and checks the size.
-- **Title ids are nine characters.** Use uppercase letters and digits.
+- **Title ids are nine characters.** Use uppercase letters and digits. The
+  shader cache is stored per title.
+- **Suspend and resume are handled.** Pressing the PS button and returning
+  resets the frame clock and resumes sound without a restart. A long suspension
+  does not arrive as one giant frame delta.
 - **The engine is not downloaded by the editor.** Point `DEFOLD_VITA_ENGINE` at
   your build.
 - **Networking and native extensions are rejected at build time.** This is

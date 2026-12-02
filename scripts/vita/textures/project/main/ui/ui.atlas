@@ -1,0 +1,9 @@
+images {
+  image: "/main/ui/ui_rgba.png"
+}
+animations {
+  id: "ui"
+  images {
+    image: "/main/ui/ui_rgba.png"
+  }
+}

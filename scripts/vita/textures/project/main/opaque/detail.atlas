@@ -1,0 +1,9 @@
+images {
+  image: "/main/opaque/detail_rgb.png"
+}
+animations {
+  id: "detail"
+  images {
+    image: "/main/opaque/detail_rgb.png"
+  }
+}

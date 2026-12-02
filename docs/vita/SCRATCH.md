@@ -12,15 +12,18 @@ short.
   particles, OGG audio, gamepad, touch, and shader caching at 60 fps on hardware.
 - v0.1 close-out: complete. Motion, LuaJIT, real-project presentation, startup,
   textures, editor bundling, and the build gate are validated.
-- Phase 3.5: code complete. LiveArea assets/metadata, the full gamepad map, the
-  `vita` Lua module, the hardware demo, and `USER_GUIDE.md` are in. Run 23
-  passed: the merged engine renders and plays OGG audio.
-- Pending hardware run: `run24/vita-24-hardware-demo.vpk`. Check the LiveArea
-  art/title/version, every button and stick, front and rear touch separately and
-  together, accelerometer/gyro, and the Star Catcher game.
-- Phase 4: plan drafted in `ROADMAP.md`; start after the 3.5 hardware run. Begin
-  with the repeat-run harness and memory characterization. Baselines are in
-  `KNOWLEDGE.md`; the bench project is `scripts/vita/bench/`.
+- Phase 3.5: done. Run 24 passed the LiveArea, button, stick, touch, motion, and
+  Star Catcher checks.
+- Phase 4: implementation in progress. The measurement harness
+  (`scripts/vita/perf/`), persistent `perf.log`, audio counters, per-title shader
+  cache, cache diagnostics, resume handling, texture project, and
+  `scripts/vita/check.sh` are in. The tooling check and focused Bob tests pass.
+- Pending hardware run 25: ten-minute soak, ten cold launches, cold/warm/corrupt
+  cache, texture review, and suspend/resume. Build it with
+  `scripts/vita/perf/build.sh --project all`.
+- Open measurement questions: actual `mallinfo` drift, whether a 10-minute run
+  stays under p99 17 ms, whether the mixer ever starves, and whether ETC1 and
+  PVRTC4 look acceptable at full size.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
   platforms use libnogg; see ADR-0015 for the split.
 

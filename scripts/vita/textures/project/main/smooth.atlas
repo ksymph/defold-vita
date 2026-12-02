@@ -1,0 +1,9 @@
+images {
+  image: "/main/smooth_rgba.png"
+}
+animations {
+  id: "smooth"
+  images {
+    image: "/main/smooth_rgba.png"
+  }
+}

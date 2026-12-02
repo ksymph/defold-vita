@@ -4,7 +4,7 @@
 // Licensed under the Defold License version 1.0 (the "License"); you may not use
 // this file except in compliance with the License.
 //
-// You may obtain a copy of the License at
+// You may obtain a copy of the License, together with FAQs at
 // https://www.defold.com/license
 //
 // Unless required by applicable law or agreed to in writing, software distributed
@@ -19,15 +19,26 @@
 #include <dmsdk/dlib/log.h>
 #include <dmsdk/dlib/time.h>
 #include <dmsdk/dlib/configfile.h>
+#include <dmsdk/dlib/dstrings.h>
 
 #include <psp2/kernel/sysmem.h>
+#include <psp2/io/fcntl.h>
+#include <psp2/io/stat.h>
 #include <malloc.h>
+#include <stdio.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+
+#if !defined(DM_PLATFORM_VITA_HEADLESS)
+#include <vitaGL.h>
+#endif
 
 namespace dmVitaPerf
 {
     static const uint32_t SAMPLE_CAPACITY = 2048;
+    static const uint32_t PERF_LOG_LIMIT = 512 * 1024;
 
     static bool     g_Enabled = false;
     static uint32_t g_IntervalUs = 5 * 1000 * 1000;
@@ -41,12 +52,89 @@ namespace dmVitaPerf
     static uint64_t g_DrawSum = 0;
     static uint32_t g_DrawMax = 0;
     static bool     g_FirstFrame = true;
+    static FILE*    g_PerfFile = 0;
 
     static int CompareU32(const void* a, const void* b)
     {
         uint32_t va = *(const uint32_t*) a;
         uint32_t vb = *(const uint32_t*) b;
         return va < vb ? -1 : (va > vb ? 1 : 0);
+    }
+
+    static void PerfFileOpen()
+    {
+        if (g_PerfFile)
+            return;
+
+        sceIoMkdir("ux0:data", 0777);
+        sceIoMkdir("ux0:data/Defold", 0777);
+
+        // Keep the file bounded across long test sessions. The analyzer reads
+        // every launch in the file, so truncate only when it grows too large.
+        const char* path = "ux0:data/Defold/perf.log";
+        struct stat st;
+        const bool reset = stat(path, &st) == 0 && st.st_size > (off_t) PERF_LOG_LIMIT;
+        g_PerfFile = fopen(path, reset ? "wb" : "a");
+    }
+
+    // Writes one line to both the engine log and the persistent perf log. The
+    // engine log is overwritten on every launch; perf.log is appended so a
+    // multi-launch memory test keeps every launch.
+    static void PerfLog(const char* format, ...)
+    {
+        char line[640];
+        va_list args;
+        va_start(args, format);
+        vsnprintf(line, sizeof(line), format, args);
+        va_end(args);
+
+        dmLogInfo("%s", line);
+        if (g_PerfFile)
+        {
+            fputs(line, g_PerfFile);
+            fputc('\n', g_PerfFile);
+            fflush(g_PerfFile);
+        }
+    }
+
+    static void FormatMemory(char* buffer, size_t size, const char* label)
+    {
+        SceKernelFreeMemorySizeInfo info = {};
+        info.size = sizeof(info);
+        struct mallinfo mi = mallinfo();
+        const int result = sceKernelGetFreeMemorySize(&info);
+
+        size_t vram_kib = 0;
+        size_t ram_kib = 0;
+#if !defined(DM_PLATFORM_VITA_HEADLESS)
+        vram_kib = vglMemFree(VGL_MEM_VRAM) / 1024;
+        ram_kib = vglMemFree(VGL_MEM_RAM) / 1024;
+#endif
+
+        if (result == 0)
+        {
+            dmSnPrintf(buffer, size,
+                "%s: free_kib user=%d cdram=%d phycont=%d heap_kib used=%d free=%d arena=%d blocks=%d vgl_kib vram=%d ram=%d",
+                label, info.size_user / 1024, info.size_cdram / 1024, info.size_phycont / 1024,
+                (int) (mi.uordblks / 1024), (int) (mi.fordblks / 1024),
+                (int) (mi.arena / 1024), (int) mi.ordblks,
+                (int) vram_kib, (int) ram_kib);
+        }
+        else
+        {
+            dmSnPrintf(buffer, size,
+                "%s: free memory query failed (%d) heap_kib used=%d free=%d arena=%d blocks=%d vgl_kib vram=%d ram=%d",
+                label, result, (int) (mi.uordblks / 1024), (int) (mi.fordblks / 1024),
+                (int) (mi.arena / 1024), (int) mi.ordblks,
+                (int) vram_kib, (int) ram_kib);
+        }
+    }
+
+    static void LogMemory(const char* label)
+    {
+        char buffer[512];
+        FormatMemory(buffer, sizeof(buffer), label);
+        PerfLog("%s", buffer);
     }
 
     static void Report(uint64_t now)
@@ -81,24 +169,9 @@ namespace dmVitaPerf
         const double max_ms = (double) g_Sorted[count - 1] / 1000.0;
         const double draws_avg = (double) g_DrawSum / count;
 
-        dmLogInfo("perf %.1fs: frames=%u fps=%.1f frame_ms avg=%.2f p99=%.2f max=%.2f slow=%u drop=%u draws avg=%.1f max=%u",
+        PerfLog("perf %.1fs: frames=%u fps=%.1f frame_ms avg=%.2f p99=%.2f max=%.2f slow=%u drop=%u draws avg=%.1f max=%u",
             elapsed_s, count, fps, avg_ms, p99_ms, max_ms, slow, drop, draws_avg, g_DrawMax);
-
-        SceKernelFreeMemorySizeInfo info = {};
-        info.size = sizeof(info);
-        struct mallinfo mi = mallinfo();
-        const int result = sceKernelGetFreeMemorySize(&info);
-        if (result == 0)
-        {
-            dmLogInfo("perf mem: free_kib user=%d cdram=%d phycont=%d heap_kib used=%d arena=%d",
-                info.size_user / 1024, info.size_cdram / 1024, info.size_phycont / 1024,
-                (int) (mi.uordblks / 1024), (int) (mi.arena / 1024));
-        }
-        else
-        {
-            dmLogInfo("perf mem: free memory query failed (%d) heap_kib used=%d arena=%d",
-                result, (int) (mi.uordblks / 1024), (int) (mi.arena / 1024));
-        }
+        LogMemory("perf mem");
 
         g_SampleCount = 0;
         g_DrawSum = 0;
@@ -125,7 +198,11 @@ namespace dmVitaPerf
 
         if (g_Enabled)
         {
-            dmLogInfo("Frame stats enabled: target %u fps, report every %.1f s",
+            PerfFileOpen();
+            PerfLog("=== launch time=%llu title=%s ===",
+                (unsigned long long) dmTime::GetTime(),
+                dmConfigFile::GetString(config, "project.title", ""));
+            PerfLog("Frame stats enabled: target %u fps, report every %.1f s",
                 g_TargetFps, (double) g_IntervalUs / 1000000.0);
         }
     }
@@ -139,6 +216,25 @@ namespace dmVitaPerf
         g_FirstFrame = true;
         g_PrevUs = 0;
         g_StartUs = dmTime::GetMonotonicTime();
+    }
+
+    void OnResume()
+    {
+        if (!g_Enabled)
+            return;
+
+        // A suspension leaves a multi-second gap in the frame stream. Drop the
+        // partial window so the next report is not dominated by the stall.
+        g_SampleCount = 0;
+        g_FrameDrawCalls = 0;
+        g_DrawSum = 0;
+        g_DrawMax = 0;
+        g_FirstFrame = false;
+        g_PrevUs = 0;
+        g_StartUs = dmTime::GetMonotonicTime();
+
+        PerfLog("perf resume");
+        LogMemory("perf mem");
     }
 
     bool IsEnabled()
@@ -175,7 +271,8 @@ namespace dmVitaPerf
         if (g_FirstFrame)
         {
             g_FirstFrame = false;
-            dmLogInfo("First presented frame after %u ms", (unsigned) ((now - g_StartUs) / 1000));
+            PerfLog("First presented frame after %u ms", (unsigned) ((now - g_StartUs) / 1000));
+            LogMemory("perf start");
         }
 
         const uint64_t elapsed_us = now - g_StartUs;

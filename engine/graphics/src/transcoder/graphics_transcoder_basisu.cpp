@@ -336,6 +336,13 @@ namespace dmGraphics
             return false;
         }
 
+    #if defined(__vita__)
+        // The chosen runtime format is the useful part of texture diagnostics;
+        // log it even in release builds so a hardware run can confirm PVRTC4,
+        // ETC1, or uncompressed selection without rebuilding the engine.
+        dmLogInfo("Vita texture: %s format=%d", path, (int) format);
+    #endif
+
     #if defined(TEX_TRANSCODE_DEBUG)
         dmLogInfo("Transcoding: %s from %d to %d (%s -> %s)", path, format, (int)transcoder_format, ToString(format), ToString(transcoder_format));
     #endif

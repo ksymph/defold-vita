@@ -23,6 +23,7 @@
 #include <psp2/audioout.h>
 
 #include <dlib/log.h>
+#include <dlib/time.h>
 
 #include "sound.h"
 
@@ -35,6 +36,14 @@ namespace dmDeviceVita
         uint32_t m_MixRate;
         bool     m_Open;
         int16_t* m_Buffer;
+
+        uint64_t m_LastQueueUs;
+        uint32_t m_Queued;
+        uint32_t m_Padded;
+        uint32_t m_Starvations;
+        uint32_t m_Errors;
+        uint32_t m_LoggedStarvations;
+        bool     m_ErrorLogged;
     };
 
     static uint32_t RoundGrain(uint32_t frame_count)
@@ -72,6 +81,10 @@ namespace dmDeviceVita
         vita->m_Port = port;
         vita->m_Open = true;
         *device = vita;
+
+        dmLogInfo("Vita audio: %u Hz, grain %u frames (%.1f ms), stereo",
+            (unsigned int)vita->m_MixRate, (unsigned int)vita->m_Grain,
+            (double)vita->m_Grain * 1000.0 / (double)vita->m_MixRate);
         return dmSound::RESULT_OK;
     }
 
@@ -80,6 +93,9 @@ namespace dmDeviceVita
         VitaDevice* vita = (VitaDevice*)device;
         if (!vita)
             return;
+        dmLogInfo("Vita audio: queued=%u padded=%u starvations=%u errors=%u",
+            (unsigned int)vita->m_Queued, (unsigned int)vita->m_Padded,
+            (unsigned int)vita->m_Starvations, (unsigned int)vita->m_Errors);
         if (vita->m_Open)
             sceAudioOutReleasePort(vita->m_Port);
         free(vita->m_Buffer);
@@ -100,10 +116,50 @@ namespace dmDeviceVita
             memset(vita->m_Buffer + frame_count * 2, 0,
                    (vita->m_Grain - frame_count) * 2 * sizeof(int16_t));
             source = vita->m_Buffer;
+            vita->m_Padded++;
+        }
+
+        const uint64_t now = dmTime::GetMonotonicTime();
+        if (vita->m_LastQueueUs != 0)
+        {
+            const uint64_t expected_us = (uint64_t)vita->m_Grain * 1000000ull / vita->m_MixRate;
+            const uint64_t gap_us = now - vita->m_LastQueueUs;
+            if (gap_us > expected_us * 3 / 2)
+            {
+                vita->m_Starvations++;
+                if (vita->m_LoggedStarvations < 3 || (vita->m_Starvations % 100) == 0)
+                {
+                    dmLogWarning("Vita audio: starvation %u, %.1f ms since last grain (expected %.1f ms)",
+                        (unsigned int)vita->m_Starvations,
+                        (double)gap_us / 1000.0, (double)expected_us / 1000.0);
+                    vita->m_LoggedStarvations++;
+                }
+            }
+        }
+        vita->m_LastQueueUs = now;
+        vita->m_Queued++;
+
+        // About once a minute at the default grain, keep a running summary in
+        // the log so a long soak does not depend on a clean shutdown.
+        if ((vita->m_Queued % 3000) == 0)
+        {
+            dmLogInfo("Vita audio: queued=%u padded=%u starvations=%u errors=%u",
+                (unsigned int)vita->m_Queued, (unsigned int)vita->m_Padded,
+                (unsigned int)vita->m_Starvations, (unsigned int)vita->m_Errors);
         }
 
         int result = sceAudioOutOutput(vita->m_Port, source);
-        return result >= 0 ? dmSound::RESULT_OK : dmSound::RESULT_UNKNOWN_ERROR;
+        if (result < 0)
+        {
+            vita->m_Errors++;
+            if (!vita->m_ErrorLogged)
+            {
+                dmLogError("Vita audio: sceAudioOutOutput failed: 0x%08X", (unsigned int)result);
+                vita->m_ErrorLogged = true;
+            }
+            return dmSound::RESULT_UNKNOWN_ERROR;
+        }
+        return dmSound::RESULT_OK;
     }
 
     uint32_t DeviceVitaFreeBufferSlots(dmSound::HDevice device)
@@ -130,6 +186,9 @@ namespace dmDeviceVita
         {
             int volumes[2] = { SCE_AUDIO_VOLUME_0DB, SCE_AUDIO_VOLUME_0DB };
             sceAudioOutSetVolume(vita->m_Port, (SceAudioOutChannelFlag)(SCE_AUDIO_VOLUME_FLAG_L_CH | SCE_AUDIO_VOLUME_FLAG_R_CH), volumes);
+            // The mixer may have been paused; do not count the pause as a
+            // starvation when it resumes.
+            vita->m_LastQueueUs = 0;
         }
     }
 
@@ -140,6 +199,7 @@ namespace dmDeviceVita
         {
             int volumes[2] = { 0, 0 };
             sceAudioOutSetVolume(vita->m_Port, (SceAudioOutChannelFlag)(SCE_AUDIO_VOLUME_FLAG_L_CH | SCE_AUDIO_VOLUME_FLAG_R_CH), volumes);
+            vita->m_LastQueueUs = 0;
         }
     }
 

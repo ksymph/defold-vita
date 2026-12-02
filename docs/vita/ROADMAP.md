@@ -24,27 +24,28 @@ A 2D Defold project can be built as a VPK and run on hardware with:
 
 ## Current status
 
-- **Phase:** 3.5 — Vita features (implementation complete, hardware check
-  pending)
+- **Phase:** 4 — Performance/hardening (in progress, hardware run pending)
 - **Last updated:** 2026-12-01
-- **Done:** Phases 1–3 code-complete and validated on hardware. The v0.1 scene
-  holds 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no drops) with 4 draw calls
-  and about 94 MiB free; startup is 4.7 s warm with a 3.5 s `vglInitExtended`.
-  Phase 3.5 now adds custom LiveArea assets and metadata, the full Vita gamepad
-  map (including face buttons), a Vita-only `vita` Lua module for front/rear
-  touch and gyro, and the `scripts/vita/hardware-demo/` project. The demo
-  validates, builds, and bundles with Bob; the bundled VPK contains indexed
-  LiveArea PNGs and `APP_VER`/`VERSION`/`PARENTAL_LEVEL` in `param.sfo`.
-- **Remaining for 3.5:** run the demo on hardware and verify the LiveArea art,
-  all buttons and sticks, front/rear touch independently and together, and
-  accelerometer/gyro readings. Fix anything the run exposes.
-- **Blockers:** None. Vita3K cannot check shaders or audio, so the hardware run
-  is required.
+- **Done:** Phases 1–3.5 code-complete and validated on hardware. The v0.1
+  scene holds 59.9–60.1 fps (avg 16.68 ms, p99 16.84 ms, no drops) with 4 draw
+  calls and about 94 MiB free; startup is 4.7 s warm with a 3.5 s
+  `vglInitExtended`. Phase 3.5 passed run 24: custom LiveArea art and metadata,
+  every face button, both sticks, the D-pad, front and rear touch separately and
+  together, and accelerometer/gyro all work in the hardware demo. Phase 4 now
+  adds the measurement harness, a persistent `perf.log`, startup and memory
+  logging, audio starvation counters, per-title shader caches, cache
+  clear/corrupt diagnostics, resume handling, a texture-comparison project, and
+  a scripted validate/build/bundle check.
+- **Remaining for Phase 4:** run the batched hardware session (ten-minute soak,
+  ten cold launches, cache recovery, texture review, suspend/resume) and record
+  the baselines. Fix anything the run exposes.
+- **Blockers:** None. The remaining acceptance criteria need hardware.
 - **Next actions:**
-  1. Install `scripts/vita/hardware-demo/` on hardware and record the run.
-  2. Check every gamepad input, the front and rear touch panels, and motion.
-  3. Verify the LiveArea icon, background, start image, title, and version.
-  4. Close Phase 3.5, then start the Phase 4 measurement harness.
+  1. Install `run25/` and follow `run25/README.txt`.
+  2. Copy `perf.log`, `boot.log`, and the per-launch logs into `run25/`.
+  3. Run `scripts/vita/perf/analyze.py` for smoke, cache, and texture reports.
+  4. Record the results in `KNOWLEDGE.md`, adjust only measured guardrails, and
+     close Phase 4.
 
 Update this section whenever the current phase or next actions change.
 
@@ -56,8 +57,8 @@ Update this section whenever the current phase or next actions change.
 | 1 — Headless engine | Done | `armv7-vita` engine target, dlib runtime, LuaJITVita | `dmengine_headless` boots and loads a project from `app0:` (Vita3K) |
 | 2 — 2D runtime | Done | Window/input/audio backend, `graphics_opengles` + vitaGL | Hardware smoke at 60 fps (run 6): avg 16.68 ms, p99 16.84 ms, no drops |
 | 3 — Tooling | Done | Bob platform, Vita bundler, editor command, validator | CLI and editor option set validated end to end; real 2D projects build and bundle |
-| 3.5 — Vita features | In progress | LiveArea assets/metadata, complete gamepad map, rear touch, gyro, hardware demo | Demo validates on hardware; all inputs work independently and together |
-| 4 — Performance/hardening | Planned | Measurement harness, memory/frame-pacing/startup guards, texture and audio tuning | Plan in this file; stable 60 fps, bounded memory, repeatable first/subsequent runs |
+| 3.5 — Vita features | Done | LiveArea assets/metadata, complete gamepad map, rear touch, gyro, hardware demo | Run 24: demo validates; all inputs work independently and together |
+| 4 — Performance/hardening | In progress | Measurement harness, memory/frame-pacing/startup guards, texture and audio tuning | Harness and tooling done; hardware run 25 pending |
 | 5 — Optional stretch | Not started | Sockets/LiveUpdate, FFI, native extensions, 3D | Only after Phase 4 is solid |
 
 ## Workstreams
@@ -160,7 +161,7 @@ Update this section whenever the current phase or next actions change.
 - [x] Add `scripts/vita/smoke/` and a packaging test checklist.
 - [x] Validate the 2D smoke scene on hardware (run 5: rendering, gamepad, touch).
 
-## Phase 3.5 — Vita features (in progress)
+## Phase 3.5 — Vita features (done)
 
 Goal: finish the Vita-specific presentation and hardware surface. Keep the
 port a 2D shim; expose hardware directly instead of emulating other platforms.
@@ -175,7 +176,7 @@ port a 2D shim; expose hardware directly instead of emulating other platforms.
      indexed, and reject wrong sizes with a clear error.
    - [x] Write `APP_VER`, `VERSION`, and `PARENTAL_LEVEL` to `param.sfo`.
    - [x] Ship a custom LiveArea in the hardware demo.
-   - [ ] Verify the installed demo in the LiveArea on hardware.
+   - [x] Verify the installed demo in the LiveArea on hardware (run 24).
 2. **Input and sensors**
    - [x] Map Cross/Circle/Square/Triangle to `GAMEPAD_RPAD_*` in the default
      Vita gamepad map; earlier runs only exercised shoulders and the D-pad.
@@ -183,17 +184,17 @@ port a 2D shim; expose hardware directly instead of emulating other platforms.
      `get_motion()`, and `get_info()`.
    - [x] Start rear touch sampling independently of the front panel and keep
      both streams separate.
-   - [ ] Verify every button, both sticks, the D-pad, front touch, rear touch,
-     and motion on hardware.
+   - [x] Verify every button, both sticks, the D-pad, front touch, rear touch,
+     and motion on hardware (run 24).
 3. **Demo project**
    - [x] Add `scripts/vita/hardware-demo/` with an input diagnostics page,
      input logging, a Star Catcher game using every input, and LiveArea assets.
    - [x] Validate, build, and bundle the demo with Bob.
-   - [ ] Run it on hardware and record the result in `KNOWLEDGE.md`.
+   - [x] Run it on hardware and record the result in `KNOWLEDGE.md` (run 24).
 4. **Documentation**
    - [x] Add `USER_GUIDE.md` for people making a Vita game.
    - [x] Update `README.md`, `KNOWLEDGE.md`, and `DECISIONS.md`.
-   - [ ] Update the guide after the hardware run.
+   - [x] Update the guide after the hardware run.
 
 **Acceptance criteria**
 
@@ -210,7 +211,7 @@ port a 2D shim; expose hardware directly instead of emulating other platforms.
 **Out of scope:** 3D, compute, vector fonts, native extensions/FFI, networking,
 LiveUpdate, and a native GXM renderer.
 
-## Phase 4 — Performance and hardening (planned)
+## Phase 4 — Performance and hardening (in progress)
 
 Goal: make the validated v0.1 behavior repeatable. Measure first; change a
 behavior only when a baseline shows a problem. No new feature classes.
@@ -220,47 +221,60 @@ behavior only when a baseline shows a problem. No new feature classes.
 - Smoke scene: 59.9–60.1 fps, avg 16.68 ms, p99 about 16.8 ms, no drops,
   4 draw calls, about 94 MiB free user memory.
 - Startup: `vglInitExtended` 3.5 s, warm first frame 4.7 s.
-- Textures: PVRTC4 for large RGBA, ETC1 for RGB, RGBA fallback otherwise.
+- Textures: PVRTC4 for square compressed atlases; ETC1 for opaque atlases that
+  opt in through an `opaque/` path profile; RGBA for UI and fonts.
 - LuaJIT: `jit=on`, 3.89x fib, 7.89x mandelbrot over the interpreter.
 - Audio: 48 kHz, one blocking grain.
 
 **Workstreams**
 
 1. **Measurement harness**
-   - Add a repeat-run script or checklist that preserves `boot.log`, `log.txt`,
-     and the `perf` lines under an incrementing `runN/` directory.
-   - Define pass/fail thresholds from the baselines above before tuning.
+   - [x] Add `scripts/vita/perf/build.sh` to build `runN/` packages for the
+     smoke, cache, and texture tests.
+   - [x] Add `scripts/vita/perf/analyze.py` with pass/fail thresholds and
+     per-launch, boot, audio, and texture sections.
+   - [x] Append frame, memory, and resume data to `ux0:data/Defold/perf.log` so
+     repeated launches survive `log.txt` being overwritten.
+   - [x] Record `vglMemFree`, `mallinfo` free blocks, and the first-frame memory
+     sample.
 2. **Memory**
-   - Characterize the `mallinfo` heap drift over a long idle run and repeated
+   - [ ] Characterize the `mallinfo` heap drift over a long idle run and repeated
      cold launches. Distinguish a leak from allocator retention.
-   - Track `free_kib`, `heap_kib used`, and `vglMemFree` per run; investigate
-     any monotonic growth.
+   - [x] Track `free_kib`, `heap_kib used`, `vglMemFree`, and allocator blocks
+     per run; the analyzer flags monotonic growth.
 3. **Frame pacing**
-   - Run the smoke scene for 10 minutes and inspect p99, max, slow, and drop
+   - [ ] Run the smoke scene for 10 minutes and inspect p99, max, slow, and drop
      counters. Investigate frames above 20 ms.
-   - Keep the draw-call count at 4.
+   - [x] Keep the draw-call count at 4 and fail the report above that.
 4. **Startup and shader cache**
-   - Guardrail only: warm first frame ≤ 5.0 s and no cache errors.
-   - Verify recovery from a missing or partially written cache.
-   - Bump the `shader_cache_v1` suffix if the format or build flags change.
+   - [x] Guardrail: warm first frame ≤ 5.0 s and no cache errors.
+   - [x] Add `vita.shader_cache`, `vita.shader_cache_clear`, and
+     `vita.shader_cache_corrupt` diagnostic settings.
+   - [x] Store caches per title under
+     `ux0:data/Defold/<TITLE_ID>/shader_cache_v1` so games cannot reuse each
+     other's caches.
+   - [ ] Verify cold, warm, and corrupt-cache recovery on hardware.
 5. **Textures**
-   - Add a representative 256x256 atlas to the smoke scene or a separate
-     project; compare PVRTC4 against RGBA on it.
-   - Keep UI, fonts, and small/high-frequency textures uncompressed with
-     path-based profiles.
-   - Consider offline PVRTC generation in Bob only if runtime transcode cost or
-     quality demands it.
+   - [x] Add `scripts/vita/textures/`: a smooth 256x256 RGBA atlas (PVRTC4), a
+     high-frequency 256x256 RGB atlas under `opaque/` (ETC1), and a 256x256 UI
+     atlas under `ui/` (uncompressed).
+   - [x] Add path-based `Uncompressed` rules for `ui/` and `gui/` to the built-in
+     texture profiles.
+   - [x] Log the chosen runtime texture format on Vita.
+   - [ ] Review the textures on hardware and confirm the logged formats.
 6. **Audio**
-   - Record the grain size and the resulting latency; listen for underruns over
-     a long run.
-   - Change the grain or buffering only with a measured latency or glitch
-     improvement.
+   - [x] Log the grain size, padded frames, starvation count, and output errors.
+   - [ ] Listen for underruns over the ten-minute run and document grain latency.
 7. **Lifecycle and stability**
-   - Test suspend/resume, repeated launches, VPK reinstall, and a low-memory
-     launch. Confirm the scene recovers without a restart.
+   - [x] Handle the Vita resume event: reset the frame clock, notify the engine,
+     and drop the partial perf window.
+   - [ ] Test suspend/resume, repeated launches, VPK reinstall, and a low-memory
+     launch on hardware.
 8. **Tooling**
-   - Keep `scripts/vita/bench/` and the real-project list as regression inputs.
-   - Add a scripted validate/build/bundle check for the smoke project.
+   - [x] Keep `scripts/vita/bench/` and the real-project list as regression
+     inputs.
+   - [x] Add `scripts/vita/check.sh` to validate, build, and bundle the smoke
+     project and inspect the VPK.
 
 **Acceptance criteria**
 

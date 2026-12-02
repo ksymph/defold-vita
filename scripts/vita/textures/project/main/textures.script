@@ -1,0 +1,66 @@
+local MODES = { "all", "smooth", "detail", "ui" }
+local ALL_SCALE = 0.68
+local FULL_SCALE = 1.0
+
+local function set_enabled(self, enabled)
+  for _, id in ipairs({ "smooth", "detail", "ui" }) do
+    if enabled[id] then
+      msg.post(id, "enable")
+    else
+      msg.post(id, "disable")
+    end
+  end
+end
+
+local function layout(self)
+  local mode = self.mode
+  print("Texture test: mode " .. mode)
+
+  if mode == "all" then
+    set_enabled(self, { smooth = true, detail = true, ui = true })
+    go.set_position(vmath.vector3(190, 272, 0), "smooth")
+    go.set_position(vmath.vector3(480, 272, 0), "detail")
+    go.set_position(vmath.vector3(770, 272, 0), "ui")
+    local scale = vmath.vector3(ALL_SCALE, ALL_SCALE, 1)
+    go.set_scale(scale, "smooth")
+    go.set_scale(scale, "detail")
+    go.set_scale(scale, "ui")
+    return
+  end
+
+  set_enabled(self, {
+    smooth = mode == "smooth",
+    detail = mode == "detail",
+    ui = mode == "ui",
+  })
+  go.set_position(vmath.vector3(480, 272, 0), mode)
+  go.set_scale(vmath.vector3(FULL_SCALE, FULL_SCALE, 1), mode)
+end
+
+function init(self)
+  msg.post(".", "acquire_input_focus")
+  self.mode = "all"
+  layout(self)
+end
+
+function on_input(self, action_id, action)
+  if not action.pressed then
+    return
+  end
+
+  local next_mode = nil
+  if action_id == hash("smooth") then
+    next_mode = "smooth"
+  elseif action_id == hash("detail") then
+    next_mode = "detail"
+  elseif action_id == hash("ui") then
+    next_mode = "ui"
+  elseif action_id == hash("all") then
+    next_mode = "all"
+  end
+
+  if next_mode and next_mode ~= self.mode then
+    self.mode = next_mode
+    layout(self)
+  end
+end

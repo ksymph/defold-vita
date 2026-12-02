@@ -254,3 +254,51 @@ lines. Use `Status: accepted`, `proposed`, `superseded`, or `rejected`.
   reproducible. `project.developer` and `project.publisher` remain Defold
   metadata because `param.sfo` has no matching fields; projects that want them
   visible should put them in the LiveArea art or template.
+
+## ADR-0019: Measure with a persistent Vita perf log and an offline analyzer
+
+- **Date:** 2026-12-01
+- **Status:** accepted
+- **Context:** `log.txt` is truncated on every launch, so a ten-launch memory
+  test or a repeated cold/warm test loses the earlier runs. Pulling a log after
+  every launch is slow and error-prone.
+- **Decision:** When `vita.frame_stats = 1`, append frame pacing, memory,
+  startup, and resume lines to `ux0:data/Defold/perf.log`. Keep `boot.log`
+  appended as well. Add `scripts/vita/perf/analyze.py` to parse the files and
+  enforce explicit thresholds. Cap `perf.log` at 512 KiB.
+- **Consequences:** One hardware session can cover many launches. The analyzer
+  is the place for pass/fail policy, so thresholds are visible and adjustable
+  without recompiling. `perf.log` is shared across titles; launches carry a
+  `project.title` marker and the analyzer can filter by title.
+
+## ADR-0020: Keep shader caches per title and add cache diagnostics
+
+- **Date:** 2026-12-01
+- **Status:** accepted
+- **Context:** The cache lived at `ux0:data/Defold/shader_cache_v1`, which every
+  homebrew game shares. A cache keyed by shader source can collide across games,
+  and Phase 4 needs to test cold and partially written caches without manual
+  file surgery.
+- **Decision:** Store the cache under
+  `ux0:data/Defold/<TITLE_ID>/shader_cache_v1`, using
+  `sceAppMgrAppParamGetString(0, 12, ...)`. Add `vita.shader_cache`,
+  `vita.shader_cache_clear`, and `vita.shader_cache_corrupt` settings. The clear
+  and corrupt modes are diagnostics; normal projects leave them off.
+- **Consequences:** Title switches cannot reuse another game's cache. The cold
+  and corrupt-cache acceptance tests are reproducible from project settings.
+  Existing caches under the old global path are ignored once, which is expected.
+
+## ADR-0021: Use path-based texture profiles for UI and opaque art
+
+- **Date:** 2026-12-01
+- **Status:** accepted
+- **Context:** PVRTC4 is a good default for large square atlases but blurs crisp
+  UI text. ETC1 is a better fit for opaque RGB art, but putting it first in a
+  profile that also receives RGBA art loses alpha.
+- **Decision:** Add an `Uncompressed` profile and `**/ui/**` and `**/gui/**` path
+  rules to the built-in texture profiles. Keep PVRTC4 first in the default
+  profile. Demonstrate ETC1 with a separate `opaque/` path profile in
+  `scripts/vita/textures/`, and log the chosen runtime format on Vita.
+- **Consequences:** UI atlases stay sharp without per-texture editor work. ETC1
+  is opt-in by path, so RGBA art is safe. The texture test provides a visual and
+  log-based regression check.

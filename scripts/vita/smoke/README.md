@@ -12,6 +12,14 @@ export VITASDK=<vitasdk>
 scripts/vita/smoke/build.sh --engine <path-to-dmengine> --output /tmp/defold_vita_smoke.vpk
 ```
 
+The script also accepts `--project-dir <dir>`, `--variant debug|release`,
+`--title`, `--title-id`, and repeatable `--setting section.key=value` overrides.
+The texture project and the Phase 4 cache test use those options.
+
+For the Phase 4 measurement packages, use `scripts/vita/perf/build.sh`; it builds
+the smoke, cache, and texture VPKs into a `runN/` directory and pairs with
+`scripts/vita/perf/analyze.py`.
+
 The script builds with `bob-light`, then packages every compiled root resource
 (`game.projectc`, `shader_*.spc`, generated sprite/glyph files, `main/`,
 `builtins/`, and `input/`) into a minimal VPK (title id `DEFOLDSMK`, no LiveArea).

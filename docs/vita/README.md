@@ -73,6 +73,7 @@ Suggested commit prefixes: `vita:` for port code, `build(vita):` for build chang
 | --- | --- |
 | Platform build | `scripts/cmake/sdk_vita.cmake`, `scripts/cmake/platform_vita.cmake` |
 | Window/input backend | `engine/platform/src/platform_window_vita.cpp` |
+| Vita settings and perf | `engine/platform/src/platform_vita_settings.cpp`, `platform_vita_perf.cpp` |
 | Runtime paths/sockets | `engine/dlib/src/dlib/sys_vita.cpp`, `socket_vita.cpp` |
 | Audio device | `engine/sound/src/devices/device_vita.cpp` |
 | Graphics compatibility | `engine/graphics/src/opengl/` Vita branches |
@@ -80,6 +81,9 @@ Suggested commit prefixes: `vita:` for port code, `build(vita):` for build chang
 | Bob/editor integration | `com.dynamo.cr/.../vita/`, `VitaBundler.java`, bundle editor script |
 | Vita Lua module | `engine/engine/src/script/script_vita.cpp` |
 | Hardware demo | `scripts/vita/hardware-demo/` |
+| Perf harness and analyzer | `scripts/vita/perf/` |
+| Texture comparison | `scripts/vita/textures/` |
+| Tooling check | `scripts/vita/check.sh` |
 | Port documentation | `docs/vita/` |
 
 Keep Vita-specific code in these locations. Avoid spreading `#ifdef` branches through
