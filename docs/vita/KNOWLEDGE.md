@@ -441,6 +441,10 @@ The same lines are appended to `ux0:data/Defold/perf.log`, which survives
   `GL_COMPRESSED_TEXTURE_FORMATS` enumeration, and `m_RGB8ETC2Support` also
   makes ETC1 payloads use ETC2 internal formats. Disable all three on Vita so
   the loader keeps hardware PVRTC4 for square RGBA and ETC1 for RGB.
+- Clear BC1/BC3/BC4/BC5/BC7 and ASTC from `m_TextureFormatSupport` on Vita after
+  the extension scan. vitaGL can inherit desktop format advertisement, and
+  `GetSupportedCompressionFormatForType` checks BC1 before ETC1. The texture
+  test reported BC1 (17) in Vita3K before this guard and ETC1 (12) after it.
 - Typical Vita usage: PVRTC 4bpp for RGBA (the PowerVR-native format), ETC1 for
   opaque RGB, and uncompressed RGBA for UI, fonts, and small or high-frequency
   textures. PVRTC is lossy and bleeds high-contrast edges; a magnified 64x64
@@ -468,7 +472,9 @@ The same lines are appended to `ux0:data/Defold/perf.log`, which survives
   do not use the texture profile.
 - Vita builds log `Vita texture: <path> format=<n>` for every transcoded texture.
   Format 11 is RGBA PVRTC4, 12 is RGB ETC1, and uncompressed textures do not emit
-  the line. `scripts/vita/textures/` is the reference project.
+  the line. `scripts/vita/textures/` is the reference project. Vita3K may report
+  BC1 (17) for the ETC1 atlas because its GL context advertises desktop formats;
+  use hardware logs for the acceptance check.
 
 ### What v1 avoids
 
@@ -662,6 +668,7 @@ pre-bundle validation command is the intended v1 design.
 | ParticleFX message name | `msg.post("#id", "play_particlefx")` is silently dropped; the DDF name is `play_particle_fx` | Use `particlefx.play("#id")` or the exact `play_particle_fx` message id |
 | Shared shader cache path | A second game reuses or corrupts another title's cache | Store caches under `ux0:data/Defold/<TITLE_ID>/shader_cache_v1`; the window backend derives the title id from `sceAppMgrAppParamGetString(0, 12, ...)` |
 | ETC1 listed before PVRTC4 for RGBA art | Alpha is lost because ETC1 has no alpha and `pickOptimalFormat` does not drop it | Use a separate `opaque/` path profile for ETC1; keep PVRTC4 first in profiles that also receive RGBA |
+| Desktop BC/ASTC formats advertised on Vita | The runtime picks BC1 before ETC1 and the GPU cannot sample it | Clear BC1/BC3/BC4/BC5/BC7 and ASTC from `m_TextureFormatSupport` on Vita after the extension scan |
 | `log.txt` overwritten per launch | A multi-launch test loses earlier runs | Read the appended `perf.log` and `boot.log`; save `log.txt` after the run you care about |
 | `sceAppMgrReceiveSystemEvent` in a `while` loop | Hangs or floods the log with `resume event`; Vita3K leaves the event pending | Poll once per frame and require a >500 ms frame-loop stall before treating it as a resume |
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |

@@ -41,3 +41,7 @@ show block artifacts. The 8px checkerboard is a worst case and may blur.
 The engine logs `Vita texture: <path> format=<n>` for the two transcoded atlases.
 Uncompressed textures do not log that line. `scripts/vita/perf/analyze.py
 --expect-textures` checks the formats when the final `log.txt` is supplied.
+
+The engine clears desktop BC/ASTC formats on Vita, so the opaque atlas should
+report ETC1 (format 12) on both hardware and Vita3K. A BC1 (format 17) line
+means the format-support guard is missing or stale.

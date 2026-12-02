@@ -1859,6 +1859,21 @@ static void LogFrameBufferError(GLenum status)
             SetContextASTCTextureFormatsSupported(&context->m_BaseContext);
         }
 
+#if defined(__vita__) || defined(DM_PLATFORM_VITA)
+        // VitaGL can inherit desktop format advertisement from its GL context.
+        // Only PVRTC1, ETC1, and uncompressed formats exist on the hardware;
+        // clear BC/ASTC so the texture picker cannot select a format that the
+        // PowerVR GPU cannot sample.
+        context->m_BaseContext.m_TextureFormatSupport &= ~(1ULL << TEXTURE_FORMAT_RGB_BC1);
+        context->m_BaseContext.m_TextureFormatSupport &= ~(1ULL << TEXTURE_FORMAT_RGBA_BC3);
+        context->m_BaseContext.m_TextureFormatSupport &= ~(1ULL << TEXTURE_FORMAT_R_BC4);
+        context->m_BaseContext.m_TextureFormatSupport &= ~(1ULL << TEXTURE_FORMAT_RG_BC5);
+        context->m_BaseContext.m_TextureFormatSupport &= ~(1ULL << TEXTURE_FORMAT_RGBA_BC7);
+        context->m_BaseContext.m_TextureFormatSupport &= ~(1ULL << TEXTURE_FORMAT_RGBA_ASTC_4X4);
+        context->m_ASTCSupport = 0;
+        context->m_ASTCArrayTextureSupport = 0;
+#endif
+
 #if defined (__EMSCRIPTEN__)
         // webgl GL_DEPTH_STENCIL_ATTACHMENT for stenciling and GL_DEPTH_COMPONENT16 for depth only by specifications, even though it reports 24-bit depth and no packed depth stencil extensions.
         context->m_PackedDepthStencilSupport = 1;
