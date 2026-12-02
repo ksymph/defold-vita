@@ -24,6 +24,7 @@
 #include <psp2/kernel/sysmem.h>
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
+#include <pthread.h>
 #include <malloc.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -55,11 +56,83 @@ namespace dmVitaPerf
     static bool     g_FirstFrame = true;
     static FILE*    g_PerfFile = 0;
 
+    // Log lines are queued to a writer thread so a slow filesystem flush cannot
+    // add a dropped frame to the run being measured.
+    static const uint32_t LOG_LINE_CAPACITY = 128;
+    static const uint32_t LOG_LINE_SIZE = 512;
+    static char g_LogLines[LOG_LINE_CAPACITY][LOG_LINE_SIZE];
+    static uint32_t g_LogHead = 0;
+    static uint32_t g_LogTail = 0;
+    static uint32_t g_LogDropped = 0;
+    static pthread_mutex_t g_LogMutex = PTHREAD_MUTEX_INITIALIZER;
+    static pthread_cond_t g_LogCond = PTHREAD_COND_INITIALIZER;
+    static pthread_t g_LogThread;
+    static bool g_LogThreadRunning = false;
+    static bool g_UseLogThread = false;
+
     static int CompareU32(const void* a, const void* b)
     {
         uint32_t va = *(const uint32_t*) a;
         uint32_t vb = *(const uint32_t*) b;
         return va < vb ? -1 : (va > vb ? 1 : 0);
+    }
+
+    static void* PerfLogThread(void*)
+    {
+        while (true)
+        {
+            char line[LOG_LINE_SIZE];
+
+            pthread_mutex_lock(&g_LogMutex);
+            while (g_LogHead == g_LogTail && g_LogThreadRunning)
+                pthread_cond_wait(&g_LogCond, &g_LogMutex);
+
+            if (g_LogHead == g_LogTail && !g_LogThreadRunning)
+            {
+                pthread_mutex_unlock(&g_LogMutex);
+                break;
+            }
+
+            dmStrlCpy(line, g_LogLines[g_LogTail], sizeof(line));
+            g_LogTail = (g_LogTail + 1) % LOG_LINE_CAPACITY;
+            pthread_mutex_unlock(&g_LogMutex);
+
+            if (g_PerfFile)
+            {
+                fputs(line, g_PerfFile);
+                fputc('\n', g_PerfFile);
+                fflush(g_PerfFile);
+            }
+        }
+        return 0;
+    }
+
+    static void PerfQueueLine(const char* line)
+    {
+        if (!g_UseLogThread)
+        {
+            if (g_PerfFile)
+            {
+                fputs(line, g_PerfFile);
+                fputc('\n', g_PerfFile);
+                fflush(g_PerfFile);
+            }
+            return;
+        }
+
+        pthread_mutex_lock(&g_LogMutex);
+        const uint32_t next = (g_LogHead + 1) % LOG_LINE_CAPACITY;
+        if (next == g_LogTail)
+        {
+            g_LogDropped++;
+        }
+        else
+        {
+            dmStrlCpy(g_LogLines[g_LogHead], line, LOG_LINE_SIZE);
+            g_LogHead = next;
+        }
+        pthread_cond_signal(&g_LogCond);
+        pthread_mutex_unlock(&g_LogMutex);
     }
 
     static void PerfFileOpen()
@@ -76,11 +149,28 @@ namespace dmVitaPerf
         struct stat st;
         const bool reset = stat(path, &st) == 0 && st.st_size > (off_t) PERF_LOG_LIMIT;
         g_PerfFile = fopen(path, reset ? "wb" : "a");
+
+        if (g_PerfFile)
+        {
+            g_LogHead = 0;
+            g_LogTail = 0;
+            g_LogDropped = 0;
+            g_LogThreadRunning = true;
+            if (pthread_create(&g_LogThread, NULL, PerfLogThread, NULL) == 0)
+            {
+                g_UseLogThread = true;
+            }
+            else
+            {
+                g_LogThreadRunning = false;
+                g_UseLogThread = false;
+            }
+        }
     }
 
-    // perf.log is appended so a multi-launch test keeps every launch. Do not
-    // flush every line: on hardware the extra file I/O perturbs frame pacing
-    // and shows up as one dropped frame per report. Flush once per report.
+    // perf.log is appended so a multi-launch test keeps every launch. Lines are
+    // handed to the writer thread so filesystem latency stays off the frame
+    // thread.
     static void PerfLog(const char* format, ...)
     {
         char line[640];
@@ -88,12 +178,7 @@ namespace dmVitaPerf
         va_start(args, format);
         vsnprintf(line, sizeof(line), format, args);
         va_end(args);
-
-        if (g_PerfFile)
-        {
-            fputs(line, g_PerfFile);
-            fputc('\n', g_PerfFile);
-        }
+        PerfQueueLine(line);
     }
 
     // Startup markers are also useful in log.txt, which is overwritten on every
@@ -107,17 +192,21 @@ namespace dmVitaPerf
         va_end(args);
 
         dmLogInfo("%s", line);
-        if (g_PerfFile)
-        {
-            fputs(line, g_PerfFile);
-            fputc('\n', g_PerfFile);
-        }
+        PerfQueueLine(line);
     }
 
     static void PerfFileFlush()
     {
-        if (g_PerfFile)
+        if (g_UseLogThread)
+        {
+            pthread_mutex_lock(&g_LogMutex);
+            pthread_cond_signal(&g_LogCond);
+            pthread_mutex_unlock(&g_LogMutex);
+        }
+        else if (g_PerfFile)
+        {
             fflush(g_PerfFile);
+        }
     }
 
     static void FormatMemory(char* buffer, size_t size, const char* label)
@@ -164,6 +253,7 @@ namespace dmVitaPerf
 
     static void Report(uint64_t now)
     {
+        const uint64_t report_start = dmTime::GetMonotonicTime();
         const uint32_t count = g_SampleCount;
         const uint32_t target_us = 1000000 / g_TargetFps;
         uint64_t sum_us = 0;
@@ -194,8 +284,9 @@ namespace dmVitaPerf
         const double max_ms = (double) g_Sorted[count - 1] / 1000.0;
         const double draws_avg = (double) g_DrawSum / count;
 
-        PerfLog("perf %.1fs: frames=%u fps=%.1f frame_ms avg=%.2f p99=%.2f max=%.2f slow=%u drop=%u draws avg=%.1f max=%u",
-            elapsed_s, count, fps, avg_ms, p99_ms, max_ms, slow, drop, draws_avg, g_DrawMax);
+        const double report_ms = (double) (dmTime::GetMonotonicTime() - report_start) / 1000.0;
+        PerfLog("perf %.1fs: frames=%u fps=%.1f frame_ms avg=%.2f p99=%.2f max=%.2f slow=%u drop=%u draws avg=%.1f max=%u report_ms=%.2f",
+            elapsed_s, count, fps, avg_ms, p99_ms, max_ms, slow, drop, draws_avg, g_DrawMax, report_ms);
         LogMemory("perf mem", false);
         PerfFileFlush();
 
@@ -231,6 +322,26 @@ namespace dmVitaPerf
             PerfLogBoth("Frame stats enabled: target %u fps, report every %.1f s",
                 g_TargetFps, (double) g_IntervalUs / 1000000.0);
             PerfFileFlush();
+        }
+    }
+
+    void Shutdown()
+    {
+        if (g_UseLogThread)
+        {
+            pthread_mutex_lock(&g_LogMutex);
+            g_LogThreadRunning = false;
+            pthread_cond_signal(&g_LogCond);
+            pthread_mutex_unlock(&g_LogMutex);
+            pthread_join(g_LogThread, NULL);
+            g_UseLogThread = false;
+        }
+
+        if (g_PerfFile)
+        {
+            fflush(g_PerfFile);
+            fclose(g_PerfFile);
+            g_PerfFile = 0;
         }
     }
 

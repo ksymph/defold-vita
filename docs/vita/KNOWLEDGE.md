@@ -388,10 +388,13 @@ The same lines are appended to `ux0:data/Defold/perf.log`, which survives
 The first 60 frames after startup or resume are excluded from the pacing
 samples so resource loading does not dominate the first report. Periodic
 reports are written to `perf.log` only; `log.txt` keeps the startup marker,
-`First presented frame`, and first-frame memory. The file is flushed once per
-report instead of once per line: on run 25 the extra `log.txt` and `perf.log`
-flushes together produced about one dropped frame per five-second report, which
-looked like a pacing regression.
+`First presented frame`, and first-frame memory. A writer thread owns
+`perf.log`: the main thread queues lines under a mutex, and the thread does the
+`fputs`/`fflush` work. `report_ms` in the perf line measures the report body
+(qsort and memory queries), not the file write. On run 25 the double `log.txt`
+and `perf.log` flush caused about one dropped frame per five-second report; run
+26 still had one drop in about 50 seconds with one flush per report, so the
+writer thread moves the remaining filesystem latency off the frame thread.
 
 ### Emulator checks
 
@@ -450,8 +453,15 @@ must be checked on hardware. Use `run26` or a later run for that path.
 - The run 25 soak showed about one dropped frame per five-second report once
   `perf.log` grew. The logger was flushing both `log.txt` and `perf.log` for the
   pacing and memory lines. It now excludes the first 60 frames, writes periodic
-  reports only to `perf.log`, and flushes once per report. Recheck pacing in
-  run 26.
+  reports only to `perf.log`, and flushes once per report.
+- Run 26 (hardware, 2026-12-02): corrupt-cache recovery passed. Both
+  `DEFOLDCCH` launches had 8 cache files before init, logged
+  `shader cache corrupted for test`, and reached first swap at about 4.8 s; the
+  second launch no longer crashed. Pacing improved to one 56 ms frame in about
+  50 seconds, so the periodic flush is still occasionally visible. The smoke
+  launch had no `resume event` after the requested PS press, so suspend/resume
+  is still unverified; run 27 adds the writer thread and repeats the resume
+  check.
 
 ### Shaders
 

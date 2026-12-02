@@ -25,15 +25,17 @@ short.
   unverified. The second cache-test launch crashed: the truncated cache header
   made vitaGL underflow the program size and data-abort in the next texture
   upload. The pinned vitaGL now validates cache files.
-- The soak also showed one measurement-induced drop per report from flushing
-  both log.txt and perf.log. The logger now excludes the first 60 frames and
-  flushes perf.log once per report.
-- Pending hardware run 26: rerun the cache test with the patched vitaGL
-  (`run26/vita-26-cache.vpk`), run smoke for two minutes to check zero drops,
-  and press PS once to verify the resume event.
-- Open measurement questions: whether the reduced perf logging removes all
-  drops, whether the mixer ever starves over a longer run, and whether the
-  resume gap guard fires on hardware.
+- Run 26 hardware results: corrupt-cache recovery passed. Both DEFOLDCCH
+  launches reached first swap (~4.8 s) with 8 files before init; the second
+  launch no longer crashed. Pacing improved from one drop per report to one
+  56 ms frame in ~50 s. No resume event appeared, so the PS press is either
+  missing or the gap guard does not see the suspension.
+- Pending hardware run 27: the perf writer thread is in. Run smoke for ten
+  minutes, press PS once, and check for zero drops plus one `perf resume` /
+  `resume event`.
+- Open measurement questions: whether the writer thread removes the last drop,
+  whether the resume gap guard fires on hardware, and whether the mixer ever
+  starves over a longer run.
 - Upstream `dev` is merged into the fork. Vita keeps stb_vorbis while non-Vita
   platforms use libnogg; see ADR-0015 for the split.
 

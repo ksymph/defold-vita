@@ -24,6 +24,7 @@
 namespace dmVitaPerf
 {
     void Initialize(dmConfigFile::HConfig config);
+    void Shutdown();
     void Reset();
     void OnResume();
     bool IsEnabled();

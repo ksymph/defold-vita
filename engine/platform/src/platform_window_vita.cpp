@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <math.h>
+#include <time.h>
 #include <sys/stat.h>
 
 #include <psp2/appmgr.h>
@@ -109,6 +110,7 @@ struct dmWindow
     uint32_t           m_ResumePending            : 1;
 
     uint64_t           m_LastPollUs;
+    int64_t            m_LastPollWall;
     SceCtrlData        m_Pad;
     bool               m_PadValid;
     SceMotionState     m_Motion;
@@ -469,6 +471,7 @@ namespace dmPlatform
         window->m_PadValid = false;
         window->m_MotionValid = false;
         window->m_LastPollUs = 0;
+        window->m_LastPollWall = 0;
         window->m_ResumePending = 0;
         ResetTouches(window);
 
@@ -717,9 +720,15 @@ namespace dmPlatform
         // stalled. That also prevents a repeated event from resetting the
         // clock every frame.
         const uint64_t now = dmTime::GetMonotonicTime();
+        const int64_t wall = (int64_t) time(NULL);
         if (window->m_LastPollUs != 0 && now - window->m_LastPollUs > 500000)
             window->m_ResumePending = 1;
+        // CLOCK_MONOTONIC may stop while the process is suspended. The RTC
+        // keeps running, so a jump of more than a second is also a resume.
+        if (window->m_LastPollWall != 0 && wall > window->m_LastPollWall + 1)
+            window->m_ResumePending = 1;
         window->m_LastPollUs = now;
+        window->m_LastPollWall = wall;
 
         SceAppMgrSystemEvent event;
         if (sceAppMgrReceiveSystemEvent(&event) != 0 ||

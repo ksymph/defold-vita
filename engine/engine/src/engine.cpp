@@ -732,6 +732,10 @@ namespace dmEngine
         engine->m_DependenciesJsonResource = 0;
         engine->m_DependenciesJsonSize = 0;
 
+#if defined(DM_PLATFORM_VITA)
+        dmVitaPerf::Shutdown();
+#endif
+
         delete engine;
     }
 
