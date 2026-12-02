@@ -373,6 +373,18 @@ The same lines are appended to `ux0:data/Defold/perf.log`, which survives
 `scripts/vita/perf/analyze.py` to turn the file into a pass/fail report; see
 `scripts/vita/perf/README.md`.
 
+### Emulator checks
+
+Vita3K is useful for validating wiring, not performance. The Phase 4 smoke,
+texture, and low-memory VPKs reach the first swap there, write `perf.log` and
+`boot.log` with the correct title id, report PVRTC4/ETC1, exercise the low-memory
+reserve, and run the texture-test script. `vglMemFree` returns a bogus ~2 GB and
+frame timing is emulator-only, so use hardware for every baseline.
+
+Vita3K also leaves `sceAppMgrReceiveSystemEvent` pending and returns the same
+`ON_RESUME` every call. That is why the window backend requires a >500 ms frame
+loop stall before handling the event; do not replace it with a `while` drain.
+
 ### Performance baseline
 
 - Debug smoke scene, 960x544: 59.9-60.1 fps, avg 16.68 ms, p99 16.84 ms, no
