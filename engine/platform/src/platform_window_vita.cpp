@@ -106,7 +106,9 @@ struct dmWindow
     uint32_t           m_StateKeyboard            : 3;
     uint32_t           m_SwapInterval             : 1;
     uint32_t           m_InitializedVitaGL        : 1;
+    uint32_t           m_ResumePending            : 1;
 
+    uint64_t           m_LastPollUs;
     SceCtrlData        m_Pad;
     bool               m_PadValid;
     SceMotionState     m_Motion;
@@ -466,6 +468,8 @@ namespace dmPlatform
         window->m_WindowOpened = 1;
         window->m_PadValid = false;
         window->m_MotionValid = false;
+        window->m_LastPollUs = 0;
+        window->m_ResumePending = 0;
         ResetTouches(window);
 
         sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
@@ -707,25 +711,38 @@ namespace dmPlatform
         // the engine reset its frame clock and resume sound/physics when it
         // arrives; without this the first post-resume frame carries the whole
         // suspension time as its delta.
+        //
+        // The event can stay pending (Vita3K's stub returns it every call), so
+        // only treat it as a resume after the frame loop has actually been
+        // stalled. That also prevents a repeated event from resetting the
+        // clock every frame.
+        const uint64_t now = dmTime::GetMonotonicTime();
+        if (window->m_LastPollUs != 0 && now - window->m_LastPollUs > 500000)
+            window->m_ResumePending = 1;
+        window->m_LastPollUs = now;
+
         SceAppMgrSystemEvent event;
-        while (sceAppMgrReceiveSystemEvent(&event) == 0)
+        if (sceAppMgrReceiveSystemEvent(&event) != 0 ||
+            event.systemEvent != SCE_APPMGR_SYSTEMEVENT_ON_RESUME ||
+            !window->m_ResumePending)
         {
-            if (event.systemEvent != SCE_APPMGR_SYSTEMEVENT_ON_RESUME)
-                continue;
+            return;
+        }
 
-            VitaBootLog("resume event");
-            dmVitaPerf::OnResume();
+        window->m_ResumePending = 0;
 
-            if (window->m_CreateParams.m_IconifyCallback)
-            {
-                window->m_CreateParams.m_IconifyCallback(
-                    window->m_CreateParams.m_IconifyCallbackUserData, 0);
-            }
-            if (window->m_CreateParams.m_FocusCallback)
-            {
-                window->m_CreateParams.m_FocusCallback(
-                    window->m_CreateParams.m_FocusCallbackUserData, 1);
-            }
+        VitaBootLog("resume event");
+        dmVitaPerf::OnResume();
+
+        if (window->m_CreateParams.m_IconifyCallback)
+        {
+            window->m_CreateParams.m_IconifyCallback(
+                window->m_CreateParams.m_IconifyCallbackUserData, 0);
+        }
+        if (window->m_CreateParams.m_FocusCallback)
+        {
+            window->m_CreateParams.m_FocusCallback(
+                window->m_CreateParams.m_FocusCallbackUserData, 1);
         }
     }
 

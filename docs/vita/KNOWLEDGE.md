@@ -284,11 +284,16 @@ in the shared Lua state:
 ### Lifecycle
 
 - The Vita reports only the resume half of a suspend/resume cycle through
-  `sceAppMgrReceiveSystemEvent`. The window backend polls it every frame and, on
-  `SCE_APPMGR_SYSTEMEVENT_ON_RESUME`, logs `resume event`, drops the partial perf
-  window, and calls the engine's iconify-restored and focus-gained callbacks.
-  The iconify callback resets `m_PreviousFrameTime`, so the first post-resume
-  frame does not carry the whole suspension as its delta.
+  `sceAppMgrReceiveSystemEvent`. The window backend polls it once per frame and,
+  on `SCE_APPMGR_SYSTEMEVENT_ON_RESUME`, logs `resume event`, drops the partial
+  perf window, and calls the engine's iconify-restored and focus-gained
+  callbacks. The iconify callback resets `m_PreviousFrameTime`, so the first
+  post-resume frame does not carry the whole suspension as its delta.
+- Only handle the event when the frame loop has actually stalled for more than
+  500 ms. Vita3K's stub leaves the event pending and returns it every call; a
+  `while` drain loop hangs, and handling every return resets the clock every
+  second. The gap check makes the emulator ignore the repeated event while a
+  real suspend/resume still fires once.
 - `boot.log` also records `resume event`, so a hardware run can confirm the path
   fired.
 
@@ -658,6 +663,7 @@ pre-bundle validation command is the intended v1 design.
 | Shared shader cache path | A second game reuses or corrupts another title's cache | Store caches under `ux0:data/Defold/<TITLE_ID>/shader_cache_v1`; the window backend derives the title id from `sceAppMgrAppParamGetString(0, 12, ...)` |
 | ETC1 listed before PVRTC4 for RGBA art | Alpha is lost because ETC1 has no alpha and `pickOptimalFormat` does not drop it | Use a separate `opaque/` path profile for ETC1; keep PVRTC4 first in profiles that also receive RGBA |
 | `log.txt` overwritten per launch | A multi-launch test loses earlier runs | Read the appended `perf.log` and `boot.log`; save `log.txt` after the run you care about |
+| `sceAppMgrReceiveSystemEvent` in a `while` loop | Hangs or floods the log with `resume event`; Vita3K leaves the event pending | Poll once per frame and require a >500 ms frame-loop stall before treating it as a resume |
 | Shader compile at gameplay time | Long first-run stalls | Cache and prewarm shaders |
 | Uncompressed textures | VRAM exhaustion | PVRTC/ETC1 profile and square atlases |
 | Missing `libshacccg.suprx` | Shader compile fails | Document prerequisite; test on hardware |
