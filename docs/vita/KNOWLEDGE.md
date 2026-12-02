@@ -363,10 +363,10 @@ Use `graphics_opengles`; do not write a new `dmGraphics` backend in v1.
   `unserialize_shader` trusted the matrix-uniform count, underflowed the program
   size, and data-aborted in the next texture upload. The patch validates the
   header, matrix offsets, sampler table, and program size, falls back to
-  compilation on a bad file, and rewrites it. A rejected file logs
-  `Invalid shader cache ... recompiling` to `log.txt`.
-  `scripts/vita/build_vitagl.sh` applies the patch after checking out the pinned
-  commit.
+  compilation on a bad file, and rewrites it. `scripts/vita/build_vitagl.sh`
+  applies the patch after checking out the pinned commit. The build uses
+  `NO_DEBUG=1`, so vitaGL's own rejection log is compiled out; confirm recovery
+  by the launch reaching the scene and the cache being rewritten.
 
 ### Frame stats
 
