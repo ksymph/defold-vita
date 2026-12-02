@@ -1,8 +1,8 @@
 diff --git a/source/custom_shaders.c b/source/custom_shaders.c
-index 7e7bc2f..9f39c46 100644
+index 7e7bc2f..0e1692f 100644
 --- a/source/custom_shaders.c
 +++ b/source/custom_shaders.c
-@@ -704,38 +704,87 @@ void *serialize_shader(void *out, size_t *sz, shader *s, GLboolean save_bindings
+@@ -704,38 +704,90 @@ void *serialize_shader(void *out, size_t *sz, shader *s, GLboolean save_bindings
  	return _out;
  }
  
@@ -43,6 +43,9 @@ index 7e7bc2f..9f39c46 100644
 +	}
  	s->sized_samplers_num = *buf;
  	buf++;
++	if (s->sized_samplers_num > SCE_GXM_MAX_TEXTURE_UNITS) {
++		return GL_FALSE;
++	}
 +	size_t sampler_size = sizeof(glsl_samplers_info) * (size_t)s->sized_samplers_num;
 +	if ((size_t)(end - buf) < sampler_size) {
 +		return GL_FALSE;
@@ -97,7 +100,7 @@ index 7e7bc2f..9f39c46 100644
  }
  
  #ifdef HAVE_SHADER_CACHE
-@@ -2012,7 +2061,9 @@ void glShaderBinary(GLsizei count, const GLuint *handles, GLenum binaryFormat, c
+@@ -2012,7 +2064,9 @@ void glShaderBinary(GLsizei count, const GLuint *handles, GLenum binaryFormat, c
  	// Grabbing passed shader
  	shader *s = shaders[handles[0] - 1];
  
@@ -108,7 +111,7 @@ index 7e7bc2f..9f39c46 100644
  }
  
  void glCompileShader(GLuint handle) {
-@@ -2037,16 +2088,21 @@ void glCompileShader(GLuint handle) {
+@@ -2037,16 +2091,21 @@ void glCompileShader(GLuint handle) {
  	int fname_len = sprintf(fname, "%s/%s/%02X/%016llX.gxp", vgl_shader_cache_path, s->type == GL_VERTEX_SHADER ? "v" : "f", subdir_hash, hash);
  	SceUID f = sceIoOpen(fname, SCE_O_RDONLY, 0777);
  	if (f >= 0) {
@@ -136,7 +139,7 @@ index 7e7bc2f..9f39c46 100644
  	}
  #endif
  
-@@ -2429,10 +2485,11 @@ void glLinkProgram(GLuint progr) {
+@@ -2429,10 +2488,11 @@ void glLinkProgram(GLuint progr) {
  			if (f >= 0) {
  				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
  				sceIoLseek(f, 0, SCE_SEEK_SET);
@@ -151,7 +154,7 @@ index 7e7bc2f..9f39c46 100644
  				vgl_free(buf);
  			}
  		}
-@@ -2444,10 +2501,11 @@ void glLinkProgram(GLuint progr) {
+@@ -2444,10 +2504,11 @@ void glLinkProgram(GLuint progr) {
  			if (f >= 0) {
  				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
  				sceIoLseek(f, 0, SCE_SEEK_SET);
