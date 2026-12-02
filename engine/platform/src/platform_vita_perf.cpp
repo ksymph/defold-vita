@@ -51,6 +51,7 @@ namespace dmVitaPerf
     static uint32_t g_FrameDrawCalls = 0;
     static uint64_t g_DrawSum = 0;
     static uint32_t g_DrawMax = 0;
+    static uint32_t g_WarmupRemaining = 0;
     static bool     g_FirstFrame = true;
     static FILE*    g_PerfFile = 0;
 
@@ -77,10 +78,27 @@ namespace dmVitaPerf
         g_PerfFile = fopen(path, reset ? "wb" : "a");
     }
 
-    // Writes one line to both the engine log and the persistent perf log. The
-    // engine log is overwritten on every launch; perf.log is appended so a
-    // multi-launch memory test keeps every launch.
+    // perf.log is appended so a multi-launch test keeps every launch. Do not
+    // flush every line: on hardware the extra file I/O perturbs frame pacing
+    // and shows up as one dropped frame per report. Flush once per report.
     static void PerfLog(const char* format, ...)
+    {
+        char line[640];
+        va_list args;
+        va_start(args, format);
+        vsnprintf(line, sizeof(line), format, args);
+        va_end(args);
+
+        if (g_PerfFile)
+        {
+            fputs(line, g_PerfFile);
+            fputc('\n', g_PerfFile);
+        }
+    }
+
+    // Startup markers are also useful in log.txt, which is overwritten on every
+    // launch. Keep the periodic reports in perf.log only.
+    static void PerfLogBoth(const char* format, ...)
     {
         char line[640];
         va_list args;
@@ -93,8 +111,13 @@ namespace dmVitaPerf
         {
             fputs(line, g_PerfFile);
             fputc('\n', g_PerfFile);
-            fflush(g_PerfFile);
         }
+    }
+
+    static void PerfFileFlush()
+    {
+        if (g_PerfFile)
+            fflush(g_PerfFile);
     }
 
     static void FormatMemory(char* buffer, size_t size, const char* label)
@@ -130,10 +153,12 @@ namespace dmVitaPerf
         }
     }
 
-    static void LogMemory(const char* label)
+    static void LogMemory(const char* label, bool mirror_to_log)
     {
         char buffer[512];
         FormatMemory(buffer, sizeof(buffer), label);
+        if (mirror_to_log)
+            dmLogInfo("%s", buffer);
         PerfLog("%s", buffer);
     }
 
@@ -171,7 +196,8 @@ namespace dmVitaPerf
 
         PerfLog("perf %.1fs: frames=%u fps=%.1f frame_ms avg=%.2f p99=%.2f max=%.2f slow=%u drop=%u draws avg=%.1f max=%u",
             elapsed_s, count, fps, avg_ms, p99_ms, max_ms, slow, drop, draws_avg, g_DrawMax);
-        LogMemory("perf mem");
+        LogMemory("perf mem", false);
+        PerfFileFlush();
 
         g_SampleCount = 0;
         g_DrawSum = 0;
@@ -199,11 +225,12 @@ namespace dmVitaPerf
         if (g_Enabled)
         {
             PerfFileOpen();
-            PerfLog("=== launch time=%llu title=%s ===",
+            PerfLogBoth("=== launch time=%llu title=%s ===",
                 (unsigned long long) dmTime::GetTime(),
                 dmConfigFile::GetString(config, "project.title", ""));
-            PerfLog("Frame stats enabled: target %u fps, report every %.1f s",
+            PerfLogBoth("Frame stats enabled: target %u fps, report every %.1f s",
                 g_TargetFps, (double) g_IntervalUs / 1000000.0);
+            PerfFileFlush();
         }
     }
 
@@ -213,6 +240,7 @@ namespace dmVitaPerf
         g_FrameDrawCalls = 0;
         g_DrawSum = 0;
         g_DrawMax = 0;
+        g_WarmupRemaining = 60;
         g_FirstFrame = true;
         g_PrevUs = 0;
         g_StartUs = dmTime::GetMonotonicTime();
@@ -229,12 +257,14 @@ namespace dmVitaPerf
         g_FrameDrawCalls = 0;
         g_DrawSum = 0;
         g_DrawMax = 0;
+        g_WarmupRemaining = 60;
         g_FirstFrame = false;
         g_PrevUs = 0;
         g_StartUs = dmTime::GetMonotonicTime();
 
-        PerfLog("perf resume");
-        LogMemory("perf mem");
+        PerfLogBoth("perf resume");
+        LogMemory("perf mem", true);
+        PerfFileFlush();
     }
 
     bool IsEnabled()
@@ -255,7 +285,7 @@ namespace dmVitaPerf
 
         const uint64_t now = dmTime::GetMonotonicTime();
 
-        if (g_PrevUs != 0)
+        if (g_PrevUs != 0 && g_WarmupRemaining == 0)
         {
             const uint64_t dt = now - g_PrevUs;
             if (g_SampleCount < SAMPLE_CAPACITY)
@@ -271,8 +301,18 @@ namespace dmVitaPerf
         if (g_FirstFrame)
         {
             g_FirstFrame = false;
-            PerfLog("First presented frame after %u ms", (unsigned) ((now - g_StartUs) / 1000));
-            LogMemory("perf start");
+            PerfLogBoth("First presented frame after %u ms", (unsigned) ((now - g_StartUs) / 1000));
+            LogMemory("perf start", true);
+            PerfFileFlush();
+        }
+
+        if (g_WarmupRemaining > 0)
+        {
+            // Resource loading and the first draws are not steady-state
+            // pacing. Start the first report window after one second of frames.
+            g_WarmupRemaining--;
+            g_StartUs = now;
+            return;
         }
 
         const uint64_t elapsed_us = now - g_StartUs;

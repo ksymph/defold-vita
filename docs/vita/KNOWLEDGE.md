@@ -383,6 +383,14 @@ The same lines are appended to `ux0:data/Defold/perf.log`, which survives
 `scripts/vita/perf/analyze.py` to turn the file into a pass/fail report; see
 `scripts/vita/perf/README.md`.
 
+The first 60 frames after startup or resume are excluded from the pacing
+samples so resource loading does not dominate the first report. Periodic
+reports are written to `perf.log` only; `log.txt` keeps the startup marker,
+`First presented frame`, and first-frame memory. The file is flushed once per
+report instead of once per line: on run 25 the extra `log.txt` and `perf.log`
+flushes together produced about one dropped frame per five-second report, which
+looked like a pacing regression.
+
 ### Emulator checks
 
 Vita3K is useful for validating wiring, not performance. The Phase 4 smoke,

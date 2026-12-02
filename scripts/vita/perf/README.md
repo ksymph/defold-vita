@@ -10,7 +10,7 @@ packages and turns the pulled files into a pass/fail report.
 | --- | --- |
 | `ux0:data/Defold/perf.log` | Appended across launches. `=== launch`, `First presented frame`, `perf` reports, `perf start`/`perf mem`, and `perf resume` lines. |
 | `ux0:data/Defold/boot.log` | Appended before the engine log exists. Cache counts before/after init, `vglInitExtended`, first swap, resume events. |
-| `ux0:data/Defold/log.txt` | Overwritten each launch. Full log for the final launch: texture formats, audio counters, errors. |
+| `ux0:data/Defold/log.txt` | Overwritten each launch. Startup marker, first-frame memory, texture formats, audio counters, errors. Periodic `perf` reports are only in `perf.log`. |
 
 `perf.log` is written only when `vita.frame_stats = 1`. It is capped at 512 KiB
 and restarted on the next launch after that.
