@@ -391,7 +391,8 @@ reports are written to `perf.log` only; `log.txt` keeps the startup marker,
 `First presented frame`, and first-frame memory. A writer thread owns
 `perf.log`: the main thread queues lines under a mutex, and the thread does the
 `fputs`/`fflush` work. `report_ms` in the perf line measures the report body
-(qsort and memory queries), not the file write. On run 25 the double `log.txt`
+(qsort and memory queries), and `mem_ms` isolates the memory query; neither
+includes the file write. On run 25 the double `log.txt`
 and `perf.log` flush caused about one dropped frame per five-second report; run
 26 still had one drop in about 50 seconds with one flush per report, so the
 writer thread moves the remaining filesystem latency off the frame thread.

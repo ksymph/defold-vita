@@ -284,10 +284,12 @@ namespace dmVitaPerf
         const double max_ms = (double) g_Sorted[count - 1] / 1000.0;
         const double draws_avg = (double) g_DrawSum / count;
 
-        const double report_ms = (double) (dmTime::GetMonotonicTime() - report_start) / 1000.0;
-        PerfLog("perf %.1fs: frames=%u fps=%.1f frame_ms avg=%.2f p99=%.2f max=%.2f slow=%u drop=%u draws avg=%.1f max=%u report_ms=%.2f",
-            elapsed_s, count, fps, avg_ms, p99_ms, max_ms, slow, drop, draws_avg, g_DrawMax, report_ms);
+        const uint64_t mem_start = dmTime::GetMonotonicTime();
         LogMemory("perf mem", false);
+        const double mem_ms = (double) (dmTime::GetMonotonicTime() - mem_start) / 1000.0;
+        const double report_ms = (double) (dmTime::GetMonotonicTime() - report_start) / 1000.0;
+        PerfLog("perf %.1fs: frames=%u fps=%.1f frame_ms avg=%.2f p99=%.2f max=%.2f slow=%u drop=%u draws avg=%.1f max=%u report_ms=%.2f mem_ms=%.2f",
+            elapsed_s, count, fps, avg_ms, p99_ms, max_ms, slow, drop, draws_avg, g_DrawMax, report_ms, mem_ms);
         PerfFileFlush();
 
         g_SampleCount = 0;
